@@ -41,8 +41,9 @@ Rscript --vanilla dev/check-pkgdown.R
 ## Open a pull request
 
 Open the pull request against `devel`, link any related issue, and describe
-what changed and which checks you ran. GitHub Actions runs Bioconductor
-devel checks on Linux, macOS, and Windows, including TBI and CSI queries
-through Rsamtools.
+what changed and which checks you ran. GitHub Actions uses [R-universe][ci]
+to build the package and run `R CMD check` on Linux, macOS, and Windows,
+including TBI and CSI queries through Rsamtools. It also runs `BiocCheck`.
 
 [fixtures]: https://github.com/xec-cm/methylVCF/blob/devel/inst/scripts/README.md
+[ci]: https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml

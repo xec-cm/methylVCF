@@ -5,8 +5,8 @@
 
 <!-- badges: start -->
 
-[![R CMD check on
-devel](https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml/badge.svg?branch=devel)](https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml?query=branch%3Adevel)
+[![R-universe
+checks](https://biocstaging.r-universe.dev/methylVCF/badges/checks)](https://biocstaging.r-universe.dev/methylVCF#checktable)
 [![MIT
 license](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/license/mit)
 <!-- badges: end -->
@@ -19,14 +19,15 @@ reference methylation across samples in a `RangedSummarizedExperiment`.
 
 ## Installation
 
-Requires R 4.6 or later.
+Requires R 4.6 or later. The installation commands also install the
+suggested packages used in the examples and vignettes.
 
 ### Development version
 
 Install from [GitHub](https://github.com/xec-cm/methylVCF) with pak.
 
 ``` r
-pak::pak("xec-cm/methylVCF")
+pak::pak("xec-cm/methylVCF", dependencies = TRUE)
 ```
 
 ### Bioconductor
@@ -35,18 +36,13 @@ This installation will be available once methylVCF is published on
 Bioconductor.
 
 ``` r
-BiocManager::install("methylVCF")
+BiocManager::install("methylVCF", dependencies = TRUE)
 ```
 
 ## Quick start
 
 The examples use plyranges for genomic ranges and
-tidySummarizedExperiment for site-by-sample tables. Install the
-companions to run the tutorials.
-
-``` r
-BiocManager::install(c("plyranges", "tidySummarizedExperiment"))
-```
+tidySummarizedExperiment for site-by-sample tables.
 
 Use `inspectMethylVcf()` to check sample names, methylation fields and
 index readability before a regional query.
