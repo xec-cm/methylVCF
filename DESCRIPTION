@@ -23,5 +23,6 @@ Suggests: BiocStyle, dplyr, knitr, plyranges, rmarkdown,
 Config/testthat/edition: 3
 Roxygen: list(roclets = c("namespace", "rd", "roxytest::testthat_roclet"))
 VignetteBuilder: knitr
+BiocType: Software
 biocViews: DataImport, DNAMethylation, Epigenetics, MethylSeq, Sequencing, Coverage
 Config/roxygen2/version: 8.1.1
