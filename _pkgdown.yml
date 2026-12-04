@@ -31,6 +31,7 @@ reference:
   - title: Package overview
     contents:
       - methylVCF-package
+      - methylVCF_examples
   - title: Regional methylation queries
     contents:
       - inspect_methyl_vcf

@@ -19,6 +19,7 @@
 #' SummarizedExperiment::assay(experiment, "fraction")
 #'
 #' @seealso
+#' - [methylVCF_examples] for the bundled files, their origins and generation scripts.
 #' - `vignette("methylVCF")` for a regional comparison of two samples.
 #' - `vignette("input-vcf")` for input files and import diagnostics.
 #' - `vignette("regional-profile")` for a case study exploring a regional methylation profile.

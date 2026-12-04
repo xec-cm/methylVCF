@@ -37,6 +37,7 @@ SummarizedExperiment::assay(experiment, "fraction")
 }
 \seealso{
 \itemize{
+\item \link{methylVCF_examples} for the bundled files, their origins and generation scripts.
 \item \code{vignette("methylVCF")} for a regional comparison of two samples.
 \item \code{vignette("input-vcf")} for input files and import diagnostics.
 \item \code{vignette("regional-profile")} for a case study exploring a regional methylation profile.
