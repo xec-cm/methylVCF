@@ -28,6 +28,9 @@ articles:
       - dragen-hg002
 
 reference:
+  - title: Package overview
+    contents:
+      - methylVCF-package
   - title: Regional methylation queries
     contents:
       - inspectMethylVcf
