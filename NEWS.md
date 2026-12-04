@@ -1,3 +1,10 @@
+# methylVCF 0.99.1
+
+- Renamed `inspectMethylVcf()`, `readMethylVcf()` and `asMethylExperiment()`
+  to `inspect_methyl_vcf()`, `read_methyl_vcf()` and `as_methyl_experiment()`.
+- Replaced the HG002 case study with a regional methylation profile that
+  runs offline using a bundled Rastair VCF and its Tabix index.
+  
 # methylVCF 0.99.0
 
 - Inspect VCF headers with `inspect_methyl_vcf()` to check sample IDs,

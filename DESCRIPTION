@@ -1,6 +1,6 @@
 Package: methylVCF
 Title: Query DNA Methylation in VCF and gVCF Files
-Version: 0.99.0
+Version: 0.99.1
 Authors@R: person("Francesc", "Català-Moll", role = c("aut", "cre"),
     email = "fcatala@irsicaixa.es", comment = c(ORCID = "0000-0002-2354-8648"))
 Description: Queries DNA methylation by genomic region in Illumina DRAGEN
