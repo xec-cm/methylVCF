@@ -11,7 +11,7 @@ test_that("invalid methylation vectors expose source coordinates and sample", {
     )
 
     invalid <- expect_error(
-        readMethylVcf(
+        read_methyl_vcf(
             malformed,
             vcf_region("chr21", 13204520L),
             format = "dragen"
@@ -82,7 +82,7 @@ test_that("a maximum-coordinate SNV is valid and REF overflows are reported", {
     region <- vcf_region("chr21", position)
 
     expect_warning(
-        calls <- readMethylVcf(file, region, on_problem = "report"),
+        calls <- read_methyl_vcf(file, region, on_problem = "report"),
         class = "methylVCF_import_warning"
     )
     expect_identical(GenomicRanges::start(calls), position)
@@ -104,16 +104,20 @@ test_that("declared END cannot truncate the REF sequence", {
     )
     writeLines(c(lines[startsWith(lines, "#")], record), file)
     region <- vcf_region("chr21", 100L)
-    expect_error(readMethylVcf(file, region), "END precedes the last REF base")
+    expect_error(
+        read_methyl_vcf(file, region), "END precedes the last REF base"
+    )
 })
 
 test_that("empty VCF sample names fail at the reader boundary", {
     region <- vcf_region("chr21", 13204474L)
     expect_error(
-        readMethylVcf(dragen_file, region, samples = ""),
+        read_methyl_vcf(dragen_file, region, samples = ""),
         "nonempty sample names"
     )
-    expect_length(readMethylVcf(dragen_file, region, samples = character()), 0L)
+    expect_length(
+        read_methyl_vcf(dragen_file, region, samples = character()), 0L
+    )
 
     file <- tempfile(fileext = ".g.vcf")
     on.exit(unlink(file), add = TRUE)
@@ -121,7 +125,9 @@ test_that("empty VCF sample names fail at the reader boundary", {
     header <- startsWith(lines, "#CHROM")
     lines[header] <- paste0(lines[header], "\t")
     writeLines(lines, file)
-    expect_error(readMethylVcf(file, region), "Empty sample name in VCF header")
+    expect_error(
+        read_methyl_vcf(file, region), "Empty sample name in VCF header"
+    )
 })
 
 test_that("only matching header declarations update import provenance", {
@@ -138,12 +144,12 @@ test_that("only matching header declarations update import provenance", {
     lines <- append(lines, declarations, after = columns - 1L)
     writeLines(lines, file)
     query <- vcf_region("chr21", 13204474L)
-    metadata <- S4Vectors::metadata(readMethylVcf(file, query))
+    metadata <- S4Vectors::metadata(read_methyl_vcf(file, query))
     expect_identical(metadata$source, "unit=test")
     expect_identical(metadata$caller_version, "4.4.6")
     declared <- !startsWith(lines, "##FORMAT=<ID=M5mC,")
     writeLines(lines[declared], file)
-    expect_error(readMethylVcf(file, query), "Missing FORMAT/M5mC")
+    expect_error(read_methyl_vcf(file, query), "Missing FORMAT/M5mC")
 })
 
 test_that("report mode surfaces unexpected record and decoder errors", {
@@ -153,14 +159,14 @@ test_that("report mode surfaces unexpected record and decoder errors", {
     }
     testthat::with_mocked_bindings(
         expect_error(
-            readMethylVcf(dragen_file, region, on_problem = "report"),
+            read_methyl_vcf(dragen_file, region, on_problem = "report"),
             class = "test_fault"
         ),
         decode_dragen = fail
     )
     testthat::with_mocked_bindings(
         expect_error(
-            readMethylVcf(dragen_file, region, on_problem = "report"),
+            read_methyl_vcf(dragen_file, region, on_problem = "report"),
             class = "test_fault"
         ),
         parse_vcf_record = fail

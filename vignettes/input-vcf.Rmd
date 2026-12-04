@@ -25,7 +25,7 @@ BiocManager::install("methylVCF", dependencies = TRUE)
 
 # Inspect the file
 
-Use `inspectMethylVcf()` before choosing a region. It reports the caller,
+Use `inspect_methyl_vcf()` before choosing a region. It reports the caller,
 samples, contigs and declared methylation fields from the header. The
 function recognizes DRAGEN and Rastair from their header declarations.
 Supply `format = "dragen"` or `format = "rastair"` if the caller cannot be
@@ -37,7 +37,7 @@ library(methylVCF)
 
 ```{r inspect}
 dragen_file <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
-info <- inspectMethylVcf(dragen_file)
+info <- inspect_methyl_vcf(dragen_file)
 info
 info$samples
 ```
@@ -63,16 +63,16 @@ the caller's format. Use the contig name as it appears in the header
 coordinates. By default the reader returns all samples. Use `samples`
 to request specific VCF sample IDs.
 
-Pass `info$format` to `readMethylVcf()` after identifying the caller. If
-`info$format` is `NA`, supply the known format to `inspectMethylVcf()` first.
-Omitting `format` from `readMethylVcf()` selects DRAGEN.
+Pass `info$format` to `read_methyl_vcf()` after identifying the caller. If
+`info$format` is `NA`, supply the known format to `inspect_methyl_vcf()` first.
+Omitting `format` from `read_methyl_vcf()` selects DRAGEN.
 
 ```{r regional-query}
 region <-
     tibble::tibble(seqnames = "chr21", start = 13204474L, end = 13204520L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(
+calls <- read_methyl_vcf(
     dragen_file, region, format = info$format, samples = info$samples[[1L]]
 )
 as.data.frame(calls)[c("start", "sample", "scope", "fraction")]
@@ -95,7 +95,7 @@ variant <-
     tibble::tibble(seqnames = "chr21", start = 13204520L, width = 1L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(dragen_file, variant, format = info$format)
+calls <- read_methyl_vcf(dragen_file, variant, format = info$format)
 calls |>
     tibble::as_tibble() |>
     dplyr::select(
@@ -124,12 +124,12 @@ or a newly formed CpG (`CPGnovo`). The bundled example follows the
 
 ```{r rastair}
 file <- system.file("extdata", "rastair-example.vcf", package = "methylVCF")
-info <- inspectMethylVcf(file)
+info <- inspect_methyl_vcf(file)
 region <-
     tibble::tibble(seqnames = "chr19", start = 6105744L, end = 6105760L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(file, region, format = info$format)
+calls <- read_methyl_vcf(file, region, format = info$format)
 calls |>
     tibble::as_tibble() |>
     dplyr::select(
@@ -167,7 +167,9 @@ region <-
     tibble::tibble(seqnames = "synthetic", start = 300L, end = 320L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(file, region, format = "rastair", on_problem = "report")
+calls <- read_methyl_vcf(
+    file, region, format = "rastair", on_problem = "report"
+)
 calls |>
     tibble::as_tibble() |>
     dplyr::select(start, motif_origin, fraction, informative_depth)

@@ -2,6 +2,6 @@
 
 S3method(format,methylVCF_inspection)
 S3method(print,methylVCF_inspection)
-export(asMethylExperiment)
-export(inspectMethylVcf)
-export(readMethylVcf)
+export(as_methyl_experiment)
+export(inspect_methyl_vcf)
+export(read_methyl_vcf)

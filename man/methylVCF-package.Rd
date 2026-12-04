@@ -13,12 +13,12 @@ Queries DNA methylation by genomic region in Illumina DRAGEN 5-Base VCF and gVCF
 \section{Regional methylation queries}{
 
 \enumerate{
-\item Use \code{\link[=inspectMethylVcf]{inspectMethylVcf()}} to inspect a local VCF or gVCF. The result
+\item Use \code{\link[=inspect_methyl_vcf]{inspect_methyl_vcf()}} to inspect a local VCF or gVCF. The result
 includes the detected caller, sample IDs, contigs and index status.
-\item Query genomic intervals with \code{\link[=readMethylVcf]{readMethylVcf()}}. The returned \code{GRanges}
+\item Query genomic intervals with \code{\link[=read_methyl_vcf]{read_methyl_vcf()}}. The returned \code{GRanges}
 retains reported methylation fractions, read depths and source
 coordinates.
-\item Compare reference methylation across samples with \code{\link[=asMethylExperiment]{asMethylExperiment()}}.
+\item Compare samples at reference sites with \code{\link[=as_methyl_experiment]{as_methyl_experiment()}}.
 Its \code{RangedSummarizedExperiment} stores fractions backed by positive
 informative depth in the \code{fraction} assay.
 }
@@ -28,10 +28,10 @@ informative depth in the \code{fraction} assay.
 file <- system.file(
     "extdata", "dragen-multisample.g.vcf", package = "methylVCF"
 )
-info <- inspectMethylVcf(file)
+info <- inspect_methyl_vcf(file)
 region <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-calls <- readMethylVcf(file, region, format = info$format)
-experiment <- asMethylExperiment(calls)
+calls <- read_methyl_vcf(file, region, format = info$format)
+experiment <- as_methyl_experiment(calls)
 SummarizedExperiment::assay(experiment, "fraction")
 
 }

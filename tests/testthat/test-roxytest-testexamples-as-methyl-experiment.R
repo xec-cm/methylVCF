@@ -2,14 +2,14 @@
 
 # File R/"as-methyl-experiment.R": @testexamples
 
-test_that("Function asMethylExperiment() @ L70", {
+test_that("Function as_methyl_experiment() @ L70", {
   
   file <- system.file(
       "extdata", "dragen-multisample.g.vcf", package = "methylVCF"
   )
   region <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-  calls <- readMethylVcf(file, region)
-  experiment <- asMethylExperiment(calls)
+  calls <- read_methyl_vcf(file, region)
+  experiment <- as_methyl_experiment(calls)
   SummarizedExperiment::assay(experiment, "fraction")
   SummarizedExperiment::assay(experiment, "reported_fraction")
   

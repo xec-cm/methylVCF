@@ -38,11 +38,11 @@ indexed_file <- tempfile(fileext = ".g.vcf.gz")
 invisible(Rsamtools::bgzip(fixture, dest = indexed_file))
 index <- Rsamtools::indexTabix(indexed_file, format = "vcf")
 
-info <- inspectMethylVcf(indexed_file)
+info <- inspect_methyl_vcf(indexed_file)
 info$index[c("type", "status")]
 
 site <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-local_calls <- readMethylVcf(indexed_file, site, format = info$format)
+local_calls <- read_methyl_vcf(indexed_file, site, format = info$format)
 S4Vectors::metadata(local_calls)$access
 as.data.frame(local_calls)[c("start", "record_start", "fraction", "informative_depth")]
 ```
@@ -82,14 +82,14 @@ run_hg002 <- nzchar(hg002)
 ```{r hg002-import, eval=run_hg002}
 library(tidySummarizedExperiment)
 
-info <- inspectMethylVcf(hg002, format = "dragen")
+info <- inspect_methyl_vcf(hg002, format = "dragen")
 info$index[c("type", "status")]
 
 region <-
     tibble::tibble(seqnames = "chr1", start = 10000L, end = 200000L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(hg002, region, format = info$format, on_problem = "report")
+calls <- read_methyl_vcf(hg002, region, format = info$format, on_problem = "report")
 calls |>
     tibble::as_tibble() |>
     dplyr::count(scope, coverage_status)
@@ -112,7 +112,7 @@ chromosome. Each dot is one measured CpG anchor. Omitted positions
 include sites with zero informative depth.
 
 ```{r hg002-profile, eval=run_hg002, warning=FALSE, fig.width=7, fig.height=3.3, dev.args=list(bg="transparent"), crop=NULL, fig.alt="Reference CpG methylation fractions along the HG002 interval."}
-experiment <- asMethylExperiment(calls)
+experiment <- as_methyl_experiment(calls)
 profile <-
     experiment |>
     tibble::as_tibble() |>

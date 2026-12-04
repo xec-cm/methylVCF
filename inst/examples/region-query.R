@@ -10,10 +10,10 @@ dragen_file <- system.file(
 rastair_file <- system.file(
     "extdata", "rastair-example.vcf", package = "methylVCF"
 )
-dragen <- readMethylVcf(
+dragen <- read_methyl_vcf(
     dragen_file, region("chr21", 13204474, 13204534), format = "dragen"
 )
-rastair <- readMethylVcf(
+rastair <- read_methyl_vcf(
     rastair_file, region("chr19", 6105750), format = "rastair"
 )
 

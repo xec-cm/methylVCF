@@ -9,7 +9,7 @@
 #' @param which A `GRanges` with 1-based inclusive regions to query. The
 #'   reader combines overlapping regions and ignores strand in the query.
 #' @param format The producer's format, `"dragen"` (default) or `"rastair"`.
-#'   Use the `format` reported by [inspectMethylVcf()] when identified.
+#'   Use the `format` reported by [inspect_methyl_vcf()] when identified.
 #' @param samples Character vector of VCF sample names to return, or `NULL`
 #'   to retain all samples.
 #' @param on_problem `"error"` stops at the first unsupported or invalid
@@ -65,8 +65,8 @@
 #'   Anchors include the start of a collapsed CpG dyad. Retained rows preserve
 #'   source order within each record.
 #'
-#' @seealso [inspectMethylVcf()] for checking the header and index,
-#'   [asMethylExperiment()] for comparing reference sites across samples,
+#' @seealso [inspect_methyl_vcf()] for checking the header and index,
+#'   [as_methyl_experiment()] for comparing reference sites across samples,
 #'   and `vignette("methylVCF")` for the complete workflow.
 #'
 #' @section Import diagnostics:
@@ -81,7 +81,7 @@
 #' @examples
 #' file <- system.file("extdata", "dragen-example.g.vcf", package = "methylVCF")
 #' region <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-#' result <- readMethylVcf(file, region, format = "dragen")
+#' result <- read_methyl_vcf(file, region, format = "dragen")
 #' result
 #'
 #' @testexamples
@@ -95,7 +95,7 @@
 #'
 #' @export
 #' @md
-readMethylVcf <- function(
+read_methyl_vcf <- function(
     file,
     which,
     format = c("dragen", "rastair"),

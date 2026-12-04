@@ -29,15 +29,15 @@ test_that("TBI and CSI return the same calls as sequential reading", {
         c(13204550L, 1L, 13204474L, 13204474L, 13204477L)
     )
     rastair_query <- vcf_region("chr19", c(6105744L, 6105750L))
-    dragen <- readMethylVcf(dragen_file, dragen_query)
-    rastair <- readMethylVcf(rastair_file, rastair_query, format = "rastair")
+    dragen <- read_methyl_vcf(dragen_file, dragen_query)
+    rastair <- read_methyl_vcf(rastair_file, rastair_query, format = "rastair")
     for (file in c(dragen_tbi, dragen_csi)) {
-        expect_indexed_parity(readMethylVcf(file, dragen_query), dragen)
+        expect_indexed_parity(read_methyl_vcf(file, dragen_query), dragen)
     }
     for (file in c(rastair_tbi, rastair_csi)) {
-        expect_indexed_parity(readMethylVcf(file, rastair_query, format = "rastair"), rastair)
+        expect_indexed_parity(read_methyl_vcf(file, rastair_query, format = "rastair"), rastair)
     }
-    empty <- readMethylVcf(dragen_csi, vcf_region("chrAbsent", 1L))
+    empty <- read_methyl_vcf(dragen_csi, vcf_region("chrAbsent", 1L))
     expect_length(empty, 0L)
     expect_identical(S4Vectors::metadata(empty)$access, "tabix")
 })
@@ -53,8 +53,8 @@ test_that("disjoint windows preserve source duplicates and later anchors", {
     on.exit(unlink(c(indexed, paste0(indexed, ".tbi"))), add = TRUE)
     query <- vcf_region("chr21", c(13204472L, 13204474L, 13204477L))
 
-    calls <- readMethylVcf(indexed, query)
-    expect_indexed_parity(calls, readMethylVcf(plain, query))
+    calls <- read_methyl_vcf(indexed, query)
+    expect_indexed_parity(calls, read_methyl_vcf(plain, query))
     expect_identical(GenomicRanges::start(calls), rep(13204474L, 2L))
 })
 
@@ -64,13 +64,13 @@ test_that("an unindexed BGZF falls back and a corrupt index raises an error", {
     on.exit(unlink(c(file, index)), add = TRUE)
     Rsamtools::bgzip(dragen_file, dest = file)
     query <- vcf_region("chr21", 13204474L)
-    calls <- readMethylVcf(file, query)
+    calls <- read_methyl_vcf(file, query)
     expect_length(calls, 1L)
     expect_identical(S4Vectors::metadata(calls)$access, "sequential")
 
     writeLines("Invalid index", index)
     expect_error(
-        readMethylVcf(file, query, on_problem = "report"),
+        read_methyl_vcf(file, query, on_problem = "report"),
         class = "methylVCF_index_error"
     )
 })

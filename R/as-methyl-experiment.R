@@ -5,7 +5,7 @@
 #' reference CpG context measurements. All inputs must use the same format
 #' and reference genome.
 #'
-#' @param calls A `GRanges` from [readMethylVcf()] containing one or more VCF
+#' @param calls A `GRanges` from [read_methyl_vcf()] containing one or more VCF
 #'   samples, or a named list of these objects with one sample per element.
 #'   List names become column names. Use the reader's `samples` argument to
 #'   select a single sample from a multisample file for a list element.
@@ -45,8 +45,8 @@
 #'     "extdata", "dragen-multisample.g.vcf", package = "methylVCF"
 #' )
 #' region <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-#' calls <- readMethylVcf(file, region)
-#' experiment <- asMethylExperiment(calls)
+#' calls <- read_methyl_vcf(file, region)
+#' experiment <- as_methyl_experiment(calls)
 #' SummarizedExperiment::assay(experiment, "fraction")
 #' SummarizedExperiment::assay(experiment, "reported_fraction")
 #'
@@ -63,11 +63,11 @@
 #'     c(0.2381, 0)
 #' )
 #'
-#' @seealso [readMethylVcf()] for importing the individual measurements and
+#' @seealso [read_methyl_vcf()] for importing the individual measurements and
 #'   `vignette("methylVCF")` for the complete workflow.
 #' @export
 #' @md
-asMethylExperiment <- function(calls, filters = c("PASS", ".")) {
+as_methyl_experiment <- function(calls, filters = c("PASS", ".")) {
     validate_methyl_filters(filters)
     single <- inherits(calls, "GRanges")
     inputs <- if (single) list(calls) else calls
@@ -91,7 +91,7 @@ asMethylExperiment <- function(calls, filters = c("PASS", ".")) {
     same_format <- all(lengths(formats) == 1L) && length(format) == 1L && format %in% c("dragen", "rastair")
     if (!same_format) {
         cli::cli_abort(
-            "Use readMethylVcf() calls from one format, DRAGEN or Rastair.",
+            "Use read_methyl_vcf() calls from one format, DRAGEN or Rastair.",
             call = NULL
         )
     }
@@ -204,7 +204,7 @@ merge_experiment_seqinfo <- function(inputs, imports) {
 experiment_sample_names <- function(input) {
     if (!"sample" %in% names(S4Vectors::mcols(input))) {
         cli::cli_abort(
-            "Each input must contain the sample column from readMethylVcf().",
+            "Each input must contain the sample column from read_methyl_vcf().",
             call = NULL
         )
     }
@@ -237,7 +237,7 @@ reference_measurements <- function(input, sample, scope, filters) {
     base_anchors <- GenomicRanges::width(input) == 1L & GenomicRanges::start(input) >= 1L
     if (!has_columns || !all(base_anchors)) {
         cli::cli_abort(
-            "Each input must contain one-base calls from readMethylVcf().",
+            "Each input must contain one-base calls from read_methyl_vcf().",
             call = NULL
         )
     }

@@ -4,12 +4,12 @@ read_allelic_fixture <- function(records) {
     lines <- readLines(dragen_file)
     writeLines(c(lines[startsWith(lines, "#")], records), file)
     region <- vcf_region("chr21", 100L, 200L)
-    readMethylVcf(file, region)
+    read_methyl_vcf(file, region)
 }
 
 test_that("REF/ALT slots follow allele indices and respect strand", {
     region <- vcf_region("chr21", 13204474L, 13204550L)
-    pairs <- pairAllelicMethylation(readMethylVcf(dragen_file, region))
+    pairs <- pair_allelic_methylation(read_methyl_vcf(dragen_file, region))
     expect_s4_class(pairs, "GRanges")
     expect_identical(GenomicRanges::start(pairs), c(13204520L, 13204534L))
     expect_identical(pairs$pair_status, rep("different_geometry", 2L))
@@ -43,7 +43,7 @@ test_that("a CpG delta requires a shared motif, geometry and coverage", {
             "M5mC=Z,Z,.", format, "0|1:0,0.8:14,9:85", sep = "\t"
         )
     ))
-    pairs <- pairAllelicMethylation(calls)
+    pairs <- pair_allelic_methylation(calls)
     expect_identical(GenomicRanges::start(pairs), c(101L, 111L, 121L, 130L))
     expect_identical(
         pairs$pair_status, c(
@@ -57,20 +57,20 @@ test_that("a CpG delta requires a shared motif, geometry and coverage", {
 
     slots <- calls[calls$record_start == 100L]
     expect_identical(
-        pairAllelicMethylation(slots[1L])$pair_status,
+        pair_allelic_methylation(slots[1L])$pair_status,
         "missing_call"
     )
     expect_identical(
-        pairAllelicMethylation(slots[c(1L, 1L, 2L)])$pair_status,
+        pair_allelic_methylation(slots[c(1L, 1L, 2L)])$pair_status,
         "ambiguous"
     )
     expect_error(
-        pairAllelicMethylation(IRanges::shift(slots, 1L)),
+        pair_allelic_methylation(IRanges::shift(slots, 1L)),
         "original one-base anchors"
     )
     slots$informative_depth[1L] <- 0L
     expect_identical(
-        pairAllelicMethylation(slots)$pair_status,
+        pair_allelic_methylation(slots)$pair_status,
         "insufficient_coverage"
     )
 })
@@ -95,7 +95,7 @@ test_that("single-sided masks, empty output and alternate index are explicit", {
             "M5mC=.,Z,.", format, "0/1:0.9:10", sep = "\t"
         )
     ))
-    pairs <- pairAllelicMethylation(calls)
+    pairs <- pair_allelic_methylation(calls)
     expect_identical(pairs$pair_status, c("ref_only", "alt_only"))
     expect_identical(pairs$alt_index, c(1L, 2L))
     expect_identical(pairs$alt, c("TCGTG", "C"))
@@ -108,13 +108,13 @@ test_that("single-sided masks, empty output and alternate index are explicit", {
     )
     expect_identical(pairs$delta, rep(NA_real_, 2L))
 
-    all <- pairAllelicMethylation(calls, filters = NULL)
+    all <- pair_allelic_methylation(calls, filters = NULL)
     expect_length(all, 3L)
     expect_identical(
         S4Vectors::metadata(all)["pair_filters"],
         list(pair_filters = NULL)
     )
-    empty <- pairAllelicMethylation(calls[FALSE])
+    empty <- pair_allelic_methylation(calls[FALSE])
     expect_length(empty, 0L)
     expect_identical(
         names(S4Vectors::mcols(empty)),
@@ -122,7 +122,9 @@ test_that("single-sided masks, empty output and alternate index are explicit", {
     )
     expect_type(empty$delta, "double")
     expect_true("methylation_mask" %in% names(S4Vectors::mcols(calls)))
-    expect_false("pairAllelicMethylation" %in% getNamespaceExports("methylVCF"))
+    expect_false(
+        "pair_allelic_methylation" %in% getNamespaceExports("methylVCF")
+    )
 })
 
 test_that("complementary masks from distinct records never form a pair", {
@@ -137,7 +139,7 @@ test_that("complementary masks from distinct records never form a pair", {
             "M5mC=.,Z,.", format, "0/1:0.9:10", sep = "\t"
         )
     ))
-    pairs <- pairAllelicMethylation(calls)
+    pairs <- pair_allelic_methylation(calls)
     expect_identical(pairs$pair_status, c("ref_only", "alt_only"))
     expect_identical(pairs$delta, rep(NA_real_, 2L))
 })

@@ -11,8 +11,8 @@ test_that("experiment sites follow the declared sequence order", {
     writeLines(c(lines[header], block, second), file)
 
     query <- vcf_region(c("chr21", "chrA"), c(13204474L, 103L))
-    calls <- readMethylVcf(file, query)
-    experiment <- asMethylExperiment(calls)
+    calls <- read_methyl_vcf(file, query)
+    experiment <- as_methyl_experiment(calls)
     sites <- SummarizedExperiment::rowRanges(experiment)
     expect_identical(
         as.character(GenomicRanges::seqnames(sites)), c("chr21", "chrA")
@@ -44,8 +44,8 @@ test_that("multisample assays preserve order and distinguish missing values", {
 
     region <- vcf_region("chr21", 13204474L)
     samples <- append(extra_samples, "dragen_demo", after = 2L)
-    calls <- readMethylVcf(file, region, samples = samples)
-    experiment <- asMethylExperiment(calls)
+    calls <- read_methyl_vcf(file, region, samples = samples)
+    experiment <- as_methyl_experiment(calls)
     assays <- SummarizedExperiment::assays(experiment, withDimnames = FALSE)
     sample_data <- SummarizedExperiment::colData(experiment)
     imports <- S4Vectors::metadata(experiment)$imports
@@ -73,10 +73,10 @@ test_that("multisample assays preserve order and distinguish missing values", {
 test_that("DRAGEN assays keep pooled reference sites and empty samples", {
     query <- vcf_region("chr21", 13204474L, 13204550L)
     variant <- vcf_region("chr21", 13204520L, 13204550L)
-    calls <- readMethylVcf(dragen_file, query)
-    variants <- readMethylVcf(dragen_file, variant)
+    calls <- read_methyl_vcf(dragen_file, query)
+    variants <- read_methyl_vcf(dragen_file, variant)
 
-    experiment <- asMethylExperiment(list(tumour = calls, normal = variants))
+    experiment <- as_methyl_experiment(list(tumour = calls, normal = variants))
     sites <- SummarizedExperiment::rowRanges(experiment)
     sample_data <- SummarizedExperiment::colData(experiment)
     expect_identical(colnames(experiment), c("tumour", "normal"))
@@ -88,23 +88,23 @@ test_that("DRAGEN assays keep pooled reference sites and empty samples", {
         unname(SummarizedExperiment::assay(experiment, "fraction")[1L, ]),
         c(0.2381, NA_real_)
     )
-    expect_identical(dim(asMethylExperiment(variants)), c(0L, 1L))
+    expect_identical(dim(as_methyl_experiment(variants)), c(0L, 1L))
 
-    empty <- readMethylVcf(dragen_file, GenomicRanges::GRanges())
-    empty_experiment <- asMethylExperiment(empty)
+    empty <- read_methyl_vcf(dragen_file, GenomicRanges::GRanges())
+    empty_experiment <- as_methyl_experiment(empty)
     expect_identical(dim(empty_experiment), c(0L, 1L))
     expect_identical(colnames(empty_experiment), "dragen_demo")
 
     S4Vectors::metadata(calls)$samples <- NULL
-    expect_identical(colnames(asMethylExperiment(calls)), "dragen_demo")
+    expect_identical(colnames(as_methyl_experiment(calls)), "dragen_demo")
 })
 
 test_that("Rastair assays align reference contexts and retain counts", {
     query <- vcf_region("chr19", 6105744L, 6105750L)
-    calls <- readMethylVcf(rastair_file, query, format = "rastair")
+    calls <- read_methyl_vcf(rastair_file, query, format = "rastair")
     first <- calls[GenomicRanges::start(calls) != 6105744L]
     second <- calls[GenomicRanges::start(calls) != 6105745L]
-    experiment <- asMethylExperiment(list(first = first, second = second))
+    experiment <- as_methyl_experiment(list(first = first, second = second))
     sites <- SummarizedExperiment::rowRanges(experiment)
     assays <- SummarizedExperiment::assays(experiment, withDimnames = FALSE)
 
@@ -129,10 +129,10 @@ test_that("Rastair assays align reference contexts and retain counts", {
 
 test_that("the same anchor can have distinct strands and contexts", {
     query <- vcf_region("chr21", 13204474L)
-    calls <- readMethylVcf(dragen_file, query)[rep(1L, 3L)]
+    calls <- read_methyl_vcf(dragen_file, query)[rep(1L, 3L)]
     GenomicRanges::strand(calls) <- c("*", "+", "+")
     calls$context <- c("CG", "CG", "CHG")
-    sites <- SummarizedExperiment::rowRanges(asMethylExperiment(calls))
+    sites <- SummarizedExperiment::rowRanges(as_methyl_experiment(calls))
 
     expect_length(sites, 3L)
     expect_identical(S4Vectors::mcols(sites)$context, c("CG", "CG", "CHG"))
@@ -144,10 +144,10 @@ test_that("the same anchor can have distinct strands and contexts", {
 
 test_that("the default FILTER selection excludes failed overlapping records", {
     query <- vcf_region("chr21", 13204474L)
-    calls <- readMethylVcf(dragen_file, query)[rep(1L, 2L)]
+    calls <- read_methyl_vcf(dragen_file, query)[rep(1L, 2L)]
     calls$filter <- c("LowGQ", "PASS")
     calls$fraction <- c(0.6, 0.2381)
-    experiment <- asMethylExperiment(calls)
+    experiment <- as_methyl_experiment(calls)
 
     expect_identical(S4Vectors::metadata(experiment)$filters, c("PASS", "."))
     expect_equal(
@@ -155,31 +155,31 @@ test_that("the default FILTER selection excludes failed overlapping records", {
         0.2381
     )
     expect_error(
-        asMethylExperiment(calls, filters = NULL),
+        as_methyl_experiment(calls, filters = NULL),
         class = "methylVCF_duplicate_site"
     )
     expect_error(
-        asMethylExperiment(calls, filters = NA_character_),
+        as_methyl_experiment(calls, filters = NA_character_),
         "FILTER values"
     )
 
     calls$filter[2L] <- "."
-    expect_identical(dim(asMethylExperiment(calls)), c(1L, 1L))
+    expect_identical(dim(as_methyl_experiment(calls)), c(1L, 1L))
     expect_identical(
-        dim(asMethylExperiment(calls, filters = "PASS")),
+        dim(as_methyl_experiment(calls, filters = "PASS")),
         c(0L, 1L)
     )
 })
 
 test_that("experiments reject duplicate cells and incompatible references", {
     query <- vcf_region("chr21", 13204474L)
-    calls <- readMethylVcf(dragen_file, query)
+    calls <- read_methyl_vcf(dragen_file, query)
     expect_error(
-        asMethylExperiment(calls[c(1L, 1L)]),
+        as_methyl_experiment(calls[c(1L, 1L)]),
         class = "methylVCF_duplicate_site"
     )
     expect_error(
-        asMethylExperiment(list(calls)),
+        as_methyl_experiment(list(calls)),
         "unique, nonempty sample names"
     )
 
@@ -187,12 +187,12 @@ test_that("experiments reject duplicate cells and incompatible references", {
     S4Vectors::metadata(calls)$reference <- "reference-A"
     S4Vectors::metadata(other)$reference <- "reference-B"
     expect_error(
-        asMethylExperiment(list(a = calls, b = other)),
+        as_methyl_experiment(list(a = calls, b = other)),
         "different VCF references"
     )
 
     S4Vectors::metadata(other)$format <- "rastair"
-    expect_error(asMethylExperiment(list(a = calls, b = other)), "one format")
+    expect_error(as_methyl_experiment(list(a = calls, b = other)), "one format")
 
     other <- calls
     coordinates <- data.frame(
@@ -205,7 +205,7 @@ test_that("experiments reject duplicate cells and incompatible references", {
     )
     GenomicRanges::seqinfo(other) <- GenomicRanges::seqinfo(shorter_contig)
     expect_error(
-        asMethylExperiment(list(a = calls, b = other)),
+        as_methyl_experiment(list(a = calls, b = other)),
         "incompatible sequence information"
     )
 })
@@ -225,17 +225,19 @@ test_that("experiments compare declared assemblies across VCF imports", {
             contents <- append(contents, paste0("##reference=", reference), after = 1L)
         }
         writeLines(contents, file)
-        readMethylVcf(file, query)
+        read_methyl_vcf(file, query)
     }
 
     expect_error(
-        asMethylExperiment(list(a = import("build_A"), b = import("build_B"))),
+        as_methyl_experiment(
+            list(a = import("build_A"), b = import("build_B"))
+        ),
         "incompatible genome assemblies"
     )
 
     a <- import("build_A", "file:///first/reference.fa")
     b <- import("build_A", "file:///second/reference.fa")
-    experiment <- asMethylExperiment(list(a = a, b = b))
+    experiment <- as_methyl_experiment(list(a = a, b = b))
     expect_identical(dim(experiment), c(1L, 2L))
     expect_identical(Seqinfo::genome(experiment), c(chr21 = "build_A"))
     expect_identical(
@@ -244,5 +246,5 @@ test_that("experiments compare declared assemblies across VCF imports", {
     )
 
     unknown <- import(".", "file:///second/reference.fa")
-    expect_error(asMethylExperiment(list(a = a, b = unknown)), "different VCF references")
+    expect_error(as_methyl_experiment(list(a = a, b = unknown)), "different VCF references")
 })

@@ -1,7 +1,7 @@
 # Validation against caller output
 
-This check compares VCF fields with `readMethylVcf()` and, for reference
-CpGs, with all five assays in `asMethylExperiment()`. The package tests and
+This check compares VCF fields with `read_methyl_vcf()` and, for reference
+CpGs, with all five assays in `as_methyl_experiment()`. The package tests and
 vignette use small offline fixtures.
 
 ## Rastair 2.2.0 on mouse TAPS reads

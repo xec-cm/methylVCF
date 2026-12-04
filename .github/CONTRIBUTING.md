@@ -12,6 +12,9 @@ would fit into your workflow.
 
 ## Changes and local checks
 
+Use `snake_case` for function names. Follow the generic and class names
+when naming S3 methods.
+
 Edit documentation and `@testexamples` in the roxygen blocks. Regenerate
 help and example tests from the package root with `roxygen2::roxygenise()`
 and roxytest installed. Include the generated files with their source changes.
