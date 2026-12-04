@@ -9,84 +9,77 @@ vignette: >
     %\VignetteEncoding{UTF-8}
 ---
 
-# Introduction
+A single VCF record can report two methylation fractions for the same
+sample at the same position. In a phased DRAGEN record, one fraction can
+belong to each allele. In a Rastair record, one can describe a reference
+CpG and the other a CpG created by a variant.
 
-This guide takes a local VCF from header inspection to a regional query so
-you can choose a sample and understand how the caller assigns measurements
-to alleles or CpG contexts.
+This distinction matters when comparing samples. In the gVCF below, two
+samples carry the same heterozygous variant, but their phased genotypes
+list the alleles in opposite orders. Comparing the first fraction from
+each sample would therefore pair a reference allele with an alternate
+allele. Keeping the sample ID and allele assignment alongside each
+fraction makes it possible to compare the same allele across samples.
 
-[DRAGEN 5-Base][dragen] is a workflow in Illumina's sequencing analysis
-software that calls variants and reports methylation from Illumina 5-Base
-data. [Rastair][rastair] is a command-line tool that calls variants and
-methylation from short reads generated with methods such as TAPS or
-Illumina 5-Base.
+# Select a sample from a multisample file
 
-# Inspect the file
+Sample IDs in a VCF can differ from the labels used in an analysis.
+Inspect the header to find the ID to pass to `samples` and the contig
+name to use in the query.
 
-Start with `inspect_methyl_vcf()`, which reads the header to identify the
-caller and list the samples, contigs and declared methylation fields. If the
-header leaves the caller ambiguous, supply the known format as
-`format = "dragen"` or `format = "rastair"`.
-
-The metadata selections in this guide run when `dplyr` and `plyranges` are
-available. Loading the `plyranges` namespace enables `dplyr::select()` on
-the returned `GRanges`.
-
-```{r setup, message=FALSE}
+```{r inspect, message=FALSE}
 library(methylVCF)
-has_range_packages <- requireNamespace("dplyr", quietly = TRUE) &&
-    requireNamespace("plyranges", quietly = TRUE)
-```
-
-```{r inspect}
 dragen_file <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
 info <- inspect_methyl_vcf(dragen_file)
 info
-info$samples
 ```
 
-The printed summary provides an overview, with details in `info$seqinfo`
-for declared contigs, lengths and assemblies, `info$fields` for field
-declarations and `info$checks` for the header checks.
-
-Along with reading the header, `inspect_methyl_vcf()` normally tries to open
-the index that the reader would use. The resulting `info$index$status` is
-`"absent"` for the bundled gVCF, or `"readable"` or `"unreadable"` if an
-index is present. With `check_index = FALSE`, a sidecar found on disk is
-reported as `"detected"`. If both TBI and CSI sidecars exist, the inspector
-selects CSI even when it is unreadable. Because a readable index may belong
-to a different file, check that the sidecar matches your input before
-querying it.
-
-# Set up a regional query
-
-Define the interval on the file's reference assembly, using the contig
-name from the header (for example, `chr21` or `21`) and 1-based inclusive
-coordinates. The reader returns all samples by default, and you can use
-`samples` to request specific VCF sample IDs, as shown below for the first
-sample in the header.
-
-Pass `info$format` to `read_methyl_vcf()` to apply the caller's decoding rules.
-If inspection returns `NA` for the format, rerun it with the known format.
-Omitting `format` from `read_methyl_vcf()` selects DRAGEN by default.
+The example gVCF contains two samples. To import only `sample_a`, use
+its header ID and the contig name `chr21`. Pass `info$format` so the
+reader uses the detected caller. If the header is ambiguous, specify the
+known caller when inspecting the file, for example
+`inspect_methyl_vcf(file, format = "rastair")`.
 
 ```{r regional-query}
 region <- GenomicRanges::GRanges("chr21:13204474-13204520")
 
-calls <- read_methyl_vcf(
-    dragen_file, region, format = info$format, samples = info$samples[[1L]]
-)
+sample_a_calls <- read_methyl_vcf(dragen_file, region, format = info$format, samples = "sample_a")
+sample_a_calls[, c("sample", "scope", "fraction", "informative_depth")]
+
+S4Vectors::metadata(sample_a_calls)$access
 ```
 
-```{r regional-metadata, eval=has_range_packages}
-dplyr::select(calls, sample, scope, fraction)
+Here `metadata(sample_a_calls)$access` reports `"sequential"` because the
+example is a plain-text gVCF. For indexed queries on a BGZF-compressed
+file, keep its matching `.tbi` or `.csi` alongside it. The same query
+then reports `"tabix"`.
+
+# Combine samples from separate files
+
+When samples are stored in separate VCFs, query the same interval in
+each file and pass one sample per import to `as_methyl_experiment()`.
+Use files from the same caller and reference assembly. If the headers
+omit the assembly, confirm it from the analysis that produced the files.
+
+We already selected `sample_a` from the first gVCF. A second bundled
+gVCF contains a single sample, `dragen_demo`, so its import needs no
+sample selector. With one sample in each of your own VCFs, you can read
+both this way.
+
+```{r separate-files}
+demo_calls <- 
+    system.file("extdata", "dragen-example.g.vcf", package = "methylVCF") |>
+    read_methyl_vcf(region, format = "dragen")
+
+experiment <- as_methyl_experiment(list(sample_a = sample_a_calls, demo = demo_calls))
+SummarizedExperiment::assay(experiment, "informative_depth")
 ```
 
-For indexed access, keep the matching TBI or CSI index beside the BGZF
-file, as in `sample.g.vcf.gz` and `sample.g.vcf.gz.tbi`. The reader selects
-CSI when both indices exist and scans plain text or unindexed gzip inputs
-sequentially. Check `S4Vectors::metadata(calls)$access` to see whether the
-import used `"tabix"` or `"sequential"` access.
+The list names become the matrix columns. At 13,204,474 both files report
+a reference measurement. At 13,204,515 only `sample_a` does: its depth is
+nine, and `demo` has `NA` because its file contains no call at that site.
+The experiment aligns the union of reference sites. The original ranges
+also retain allele-specific and phased measurements.
 
 # Read a phased DRAGEN variant
 
@@ -97,13 +90,7 @@ heterozygous genotype.
 ```{r dragen}
 variant <- GenomicRanges::GRanges("chr21:13204520")
 calls <- read_methyl_vcf(dragen_file, variant, format = info$format)
-```
-
-```{r dragen-metadata, eval=has_range_packages}
-dplyr::select(
-    calls, sample, genotype, allele_index, haplotype, phase_set, fraction,
-    informative_depth
-)
+calls[, c("sample", "genotype", "allele_index", "haplotype", "phase_set", "fraction", "informative_depth")]
 ```
 
 In `sample_a`, `1|0` puts ALT first, so the fraction of 0.8 is assigned
@@ -127,10 +114,7 @@ info <- inspect_methyl_vcf(file)
 region <- GenomicRanges::GRanges("chr19:6105744-6105760")
 
 calls <- read_methyl_vcf(file, region, format = info$format)
-```
-
-```{r rastair-metadata, eval=has_range_packages}
-dplyr::select(calls, motif_origin, allele_index, fraction, informative_depth)
+calls[, c("motif_origin", "allele_index", "fraction", "informative_depth")]
 ```
 
 At 6,105,750, the reference and de novo contexts have distinct slots.
@@ -153,16 +137,12 @@ reads, shows how report mode returns the readable rows and warns about the
 unsupported record at position 302.
 
 ```{r diagnostics}
-file <- system.file("extdata", "rastair-2.2.0-synthetic.vcf", package = "methylVCF")
 region <- GenomicRanges::GRanges("synthetic:300-320")
+calls <- 
+    system.file("extdata", "rastair-2.2.0-synthetic.vcf", package = "methylVCF") |>
+    read_methyl_vcf(region, format = "rastair", on_problem = "report")
 
-calls <- read_methyl_vcf(
-    file, region, format = "rastair", on_problem = "report"
-)
-```
-
-```{r diagnostic-calls, eval=has_range_packages}
-dplyr::select(calls, motif_origin, fraction, informative_depth)
+calls[, c("motif_origin", "fraction", "informative_depth")]
 ```
 
 ```{r diagnostic-metadata}
@@ -172,8 +152,9 @@ diagnostics[c("pos", "type", "reason")]
 
 The [validation report][validation] documents the caller versions, fixture
 provenance and comparisons with raw VCF records. Rastair software
-attribution is Copyright © 2025, University of Oxford. To align reference
-measurements across samples, see the [regional workflow](methylVCF.html).
+attribution is Copyright © 2025, University of Oxford. To see how a real
+regional import becomes a methylation profile, follow the
+[case study](regional-profile.html).
 
 # Session information
 
@@ -181,8 +162,6 @@ measurements across samples, see the [regional workflow](methylVCF.html).
 utils::sessionInfo()
 ```
 
-[dragen]: https://www.illumina.com/science/genomics-research/articles/from-sample-to-insight-streamlining-analysis-illumina-5-base-solution.html
 [dragen-fields]: https://illumina.github.io/IlluminaConnectedAnnotationsDocumentation/core-functionality/methylation-annotation/
-[rastair]: https://www.rastair.com/
 [rastair-vcf]: https://www.rastair.com/formats/vcf.html
 [validation]: https://github.com/xec-cm/methylVCF/blob/devel/dev/caller-validation.md

@@ -26,24 +26,17 @@ reference methylation across samples in a `RangedSummarizedExperiment`.
 
 ## Installation
 
-Requires R 4.6 or later. The installation commands also install the
-suggested packages used in the examples and vignettes.
-
-### Development version
-
-Install from [GitHub](https://github.com/xec-cm/methylVCF) with pak.
-
-```{r install-devel, eval=FALSE}
-pak::pak("xec-cm/methylVCF", dependencies = TRUE)
-```
-
-### Bioconductor
-
-This installation will be available once methylVCF is published on
-Bioconductor.
+methylVCF can be installed from Bioconductor:
 
 ```{r install-bioc, eval=FALSE}
+# install.packages("BiocManager")
 BiocManager::install("methylVCF", dependencies = TRUE)
+```
+
+To install the development version from GitHub:
+
+```{r install-devel, eval=FALSE}
+BiocManager::install("xec-cm/methylVCF", dependencies = TRUE)
 ```
 
 ## Quick start
@@ -59,15 +52,12 @@ measurements from a bundled DRAGEN gVCF.
 
 ```{r quick-start}
 library(methylVCF)
+library(plyranges)
 
 vcf <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
-site <-
-    tibble::tibble(seqnames = "chr21", start = 13204474L, width = 1L) |>
-    plyranges::as_granges()
+site <- GenomicRanges::GRanges("chr21:13204474-13204475")
 
-read_methyl_vcf(vcf, site) |>
-    tibble::as_tibble() |>
-    dplyr::select(seqnames, start, sample, fraction, informative_depth)
+read_methyl_vcf(vcf, site)
 ```
 
 Use `plyranges::join_overlap_inner()` to annotate calls with genomic

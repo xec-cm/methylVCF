@@ -9,84 +9,101 @@ vignette: >
     %\VignetteEncoding{UTF-8}
 ---
 
-Given a VCF with methylation calls, what does methylation look like across a
-region of interest, and which measurements have reads to support them?
-Here we use methylVCF to inspect a file, extract calls by genomic position
-and plot the resulting CpG profile. We then return to two positions to
-see how read depth changes the interpretation of a reported zero.
+Across 40 kb of mouse chromosome 19, neighbouring CpGs can have very
+different methylation fractions. In embryonic stem cells from
+[Liu et al.][study], two stretches of this interval stand out because many
+CpGs have fractions close to zero. How much read coverage supports that
+pattern?
 
-Our example is a 40 kb window on chromosome 19 in mouse embryonic stem
-cells (mm10). The same inspection and query functions accept Rastair VCFs
-and Illumina DRAGEN 5-Base VCFs or gVCFs.
+We plot the measurements across the full interval, then zoom in on one
+of the low stretches and its flank. Finally, we trace two zeros back to
+their read counts to see why only one appears in the figure.
 
-# Inspect the file and query the region
+# Read the chromosome 19 interval
 
-The header identifies the caller and samples. A readable Tabix index
-allows the importer to retrieve just the records overlapping our interval.
+The package includes an indexed VCF for this interval on the mm10
+assembly. For this single sample, `read_methyl_vcf()` returns a
+`GRanges` with the methylation fraction and read counts at each call.
 
 ```{r import, message=FALSE}
 library(methylVCF)
-
-vcf <- system.file("extdata", "rastair-mouse-taps.vcf.gz",
-                   package = "methylVCF", mustWork = TRUE)
-info <- inspect_methyl_vcf(vcf)
-info[c("format", "samples")]
-info$index[c("type", "status")]
+suppressPackageStartupMessages(library(plyranges))
 
 region <- GenomicRanges::GRanges("chr19:6103156-6143156")
-calls <- read_methyl_vcf(vcf, region, format = info$format)
-head(calls[, c("fraction", "informative_depth", "coverage_status")], 3)
+calls <- 
+    system.file("extdata", "rastair-mouse-taps.vcf.gz", package = "methylVCF") |>
+    read_methyl_vcf(region, format = "rastair")
 ```
 
 # Plot the regional profile
 
-The query returns a `GRanges` with one row per measurement. Convert it to a
-`RangedSummarizedExperiment` to access the fractions and read depths as
-matrices, with positions in rows and samples in columns.
+Keep the `PASS` calls with informative reads. These ranges supply both
+the points in the ggplot2 profile and the sites for the window comparison.
 
-Each point is a strand-specific reference CpG measurement from a
-`PASS` record with informative reads. The points cluster near zero around
-6.119 Mb and 6.141 Mb, while nearby intervals span a wider range of
-fractions.
-
-```{r regional-profile, fig.width=7, fig.height=3.5, crop=NULL, fig.alt="CpG methylation on mouse chromosome 19, with clusters near zero around 6.119 and 6.141 Mb and more variable fractions in the flanking regions."}
-experiment <- as_methyl_experiment(calls)
-position <- GenomicRanges::start(SummarizedExperiment::rowRanges(experiment))
-values <- SummarizedExperiment::assays(experiment)
-sample_id <- colnames(experiment)[1L]
-fraction <- values$fraction[, sample_id]
-observed <- !is.na(fraction)
-graphics::par(mar = c(4, 4.5, 0.8, 0.8))
-graphics::plot(
-    position[observed] / 1e6, fraction[observed],
-    pch = 16, cex = 0.65, col = grDevices::adjustcolor("#147D78", 0.55),
-    ylim = c(0, 1), yaxt = "n", bty = "l",
-    xlab = "Position on chr19 (Mb, mm10)", ylab = "CpG methylation fraction"
-)
-graphics::axis(2, at = seq(0, 1, by = 0.25), las = 1)
+```{r observed-sites}
+sites <- calls |> dplyr::filter(filter == "PASS" & coverage_status == "observed")
 ```
+
+```{r regional-profile, eval=requireNamespace("ggplot2", quietly = TRUE), fig.width=7, fig.height=3.5, crop=NULL, fig.alt="CpG methylation on both strands of mouse chromosome 19, with clusters near zero around 6.119 and 6.141 Mb and more variable fractions in the flanking regions."}
+library(ggplot2)
+
+ggplot(as.data.frame(sites[, "fraction"]), aes(x = start / 1e6, y = fraction, colour = strand)) +
+    geom_point(size = 1, alpha = 0.55) +
+    scale_colour_manual(values = c("+" = "#147D78", "-" = "#A04B16")) +
+    labs(x = "Position on chr19 (Mb, mm10)", y = "CpG methylation fraction", colour = "Strand") +
+    theme_classic()
+```
+
+Near 6.141 Mb, the points drop towards the baseline. To read that
+change more closely, compare two adjacent 2 kb windows. For each window,
+calculate the median methylation fraction and median informative depth.
+Use plyranges to select the sites that overlap either window and label
+them with the corresponding interval.
+
+```{r compare-windows, eval=requireNamespace("plyranges", quietly = TRUE) && requireNamespace("dplyr", quietly = TRUE)}
+windows <- GenomicRanges::GRanges(
+    c("chr19:6138000-6139999", "chr19:6140000-6141999"),
+    window = c("6.138–6.140 Mb", "6.140–6.142 Mb")
+)
+
+sites |>
+    plyranges::join_overlap_inner(windows) |>
+    dplyr::group_by(window) |>
+    dplyr::summarise(median_fraction = median(fraction), median_depth = median(informative_depth))
+```
+
+The median fraction falls from 0.8 to zero while the median informative
+depth is 11 reads in both windows. The low stretch therefore contains
+CpGs with read-supported zeros. To interpret a zero at an individual
+position, we can inspect its counts directly.
 
 # Compare two reported zeros
 
-Near the left edge of the profile, the VCF reports zeros at two nearby
-positions. Only one appears in the plot. Compare the
-number of informative reads at each position, then inspect the fractions
-that methylVCF retains for analysis.
+Near the left edge of the same profile, consider two positions 33 bases
+apart. Rastair reported a zero at both. Pass the original calls to
+`as_methyl_experiment()` to compare each reported value with its read
+counts and the fraction supported by those counts.
 
 ```{r compare-zeros}
-selected <- which(position %in% c(6106248L, 6106281L))
-tibble::tibble(
+experiment <- as_methyl_experiment(calls, filters = "PASS")
+position <- GenomicRanges::start(SummarizedExperiment::rowRanges(experiment))
+selected <- position %in% c(6106248L, 6106281L)
+values <- SummarizedExperiment::assays(experiment[selected, ])
+sample_id <- colnames(experiment)[1L]
+data.frame(
     position = position[selected],
-    reported_fraction = values$reported_fraction[selected, sample_id],
-    informative_depth = values$informative_depth[selected, sample_id],
-    fraction = values$fraction[selected, sample_id],
+    reported_fraction = values$reported_fraction[, sample_id],
+    modified_depth = values$modified_depth[, sample_id],
+    informative_depth = values$informative_depth[, sample_id],
+    fraction = values$fraction[, sample_id],
     row.names = NULL
 )
 ```
 
-At 6,106,248, both informative reads support an unmethylated call. At
-6,106,281, the informative depth is zero. The experiment keeps the caller's
-reported zero and sets the fraction used for analysis to `NA`.
+At 6,106,248, neither of the two informative reads was called modified,
+so the plotted fraction is 0/2 = 0. At 6,106,281 there are no informative
+reads. The reported zero is still available in `reported_fraction`, but
+`fraction` is `NA` and the position contributes no point to the profile.
 
 # About the example data
 
@@ -97,8 +114,8 @@ The package includes this regional VCF and its index.
 
 The VCF generation recipe is installed at
 `system.file("scripts", "README.md", package = "methylVCF")`.
-For examples of phased alleles and DRAGEN reference blocks, see the
-[regional tutorial](methylVCF.html).
+To apply the same query to your own data, see the
+[input guide](input-vcf.html).
 
 # Session information
 
