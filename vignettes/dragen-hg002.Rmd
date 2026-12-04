@@ -25,8 +25,13 @@ directory, then inspect the indexed file to identify the format before
 reading a site. Because the query starts inside a gVCF reference block,
 the measurement anchor differs from the start of the source record.
 
+The metadata selection and overlap examples run when `dplyr` and
+`plyranges` are available.
+
 ```{r indexed-fixture, message=FALSE}
 library(methylVCF)
+has_range_packages <- requireNamespace("dplyr", quietly = TRUE) &&
+    requireNamespace("plyranges", quietly = TRUE)
 
 fixture <- system.file("extdata", "dragen-example.g.vcf", package = "methylVCF")
 indexed_file <- tempfile(fileext = ".g.vcf.gz")
@@ -36,10 +41,13 @@ index <- Rsamtools::indexTabix(indexed_file, format = "vcf")
 info <- inspect_methyl_vcf(indexed_file)
 info$index[c("type", "status")]
 
-site <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
+site <- GenomicRanges::GRanges("chr21:13204474")
 local_calls <- read_methyl_vcf(indexed_file, site, format = info$format)
 S4Vectors::metadata(local_calls)$access
-as.data.frame(local_calls)[c("start", "record_start", "fraction", "informative_depth")]
+```
+
+```{r indexed-metadata, eval=has_range_packages}
+dplyr::select(local_calls, record_start, fraction, informative_depth)
 ```
 
 ```{r remove-indexed-fixture, include=FALSE}
@@ -60,9 +68,9 @@ To reproduce the results, download
 and keep its matching `.tbi` beside it, or use an indexed excerpt that
 contains the header and all overlapping records. In a checkout with
 methylVCF installed, point `METHYLVCF_HG002` to the local file before
-rendering the vignette. The code uses plyranges to select genomic regions
-and tidySummarizedExperiment to view the reference assays. Rendering with
-the variable unset shows the recorded results.
+rendering the vignette. The code defines the interval with `GRanges` and
+uses the reference assays for plotting. Rendering with the variable unset
+shows the recorded results.
 
 ```{r run-hg002, eval=FALSE}
 Sys.setenv(METHYLVCF_HG002 = "/path/to/HG002.gvcf.gz")
@@ -75,19 +83,17 @@ run_hg002 <- nzchar(hg002)
 ```
 
 ```{r hg002-import, eval=run_hg002}
-library(tidySummarizedExperiment)
-
 info <- inspect_methyl_vcf(hg002, format = "dragen")
 info$index[c("type", "status")]
 
-region <-
-    tibble::tibble(seqnames = "chr1", start = 10000L, end = 200000L) |>
-    plyranges::as_granges()
+region <- GenomicRanges::GRanges("chr1:10000-200000")
 
 calls <- read_methyl_vcf(hg002, region, format = info$format, on_problem = "report")
-calls |>
-    tibble::as_tibble() |>
-    dplyr::count(scope, coverage_status)
+call_metadata <- S4Vectors::mcols(calls)
+table(
+    scope = call_metadata$scope,
+    coverage_status = call_metadata$coverage_status
+)
 
 nrow(S4Vectors::metadata(calls)$diagnostics)
 ```
@@ -107,14 +113,13 @@ supported by informative reads.
 
 ```{r hg002-profile, eval=run_hg002, warning=FALSE, fig.width=7, fig.height=3.3, dev.args=list(bg="transparent"), crop=NULL, fig.alt="Reference CpG methylation fractions along the HG002 interval."}
 experiment <- as_methyl_experiment(calls)
-profile <-
-    experiment |>
-    tibble::as_tibble() |>
-    dplyr::filter(!is.na(fraction)) |>
-    dplyr::mutate(position_kb = start / 1000)
+sites <- SummarizedExperiment::rowRanges(experiment)
+fraction <- SummarizedExperiment::assay(experiment, "fraction")[, 1L]
+position_kb <- GenomicRanges::start(sites) / 1000
+observed <- !is.na(fraction)
 
 graphics::plot(
-    fraction ~ position_kb, data = profile, ylim = c(0, 1),
+    position_kb[observed], fraction[observed], ylim = c(0, 1),
     pch = 16, cex = 0.55, col = "#247A78", bty = "l",
     xlab = "chr1 position (kb)", ylab = "Reference 5mC fraction"
 )
@@ -130,25 +135,16 @@ Use the original ranges to trace allele assignments back to their source
 records. The examples below illustrate how reference blocks, coverage and
 phasing affect individual measurements.
 
-```{r hg002-rows, eval=run_hg002}
-anchors <-
-    tibble::tibble(
-        seqnames = "chr1",
-        start = c(10493L, 10816L, 28692L, 94011L, 171535L),
-        width = 1L
-    ) |> plyranges::as_granges()
+```{r hg002-rows, eval=run_hg002 && has_range_packages}
+anchors <- GenomicRanges::GRanges(
+    "chr1",
+    IRanges::IRanges(start = c(10493L, 10816L, 28692L, 94011L, 171535L), width = 1L)
+)
 
 calls |>
     plyranges::filter_by_overlaps(anchors) |>
-    tibble::as_tibble() |>
     dplyr::select(
-        start,
-        record_start,
-        genotype,
-        allele_index,
-        haplotype,
-        scope,
-        fraction,
+        record_start, genotype, allele_index, haplotype, scope, fraction,
         informative_depth
     )
 ```

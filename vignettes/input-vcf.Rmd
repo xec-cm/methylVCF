@@ -28,8 +28,14 @@ caller and list the samples, contigs and declared methylation fields. If the
 header leaves the caller ambiguous, supply the known format as
 `format = "dragen"` or `format = "rastair"`.
 
+The metadata selections in this guide run when `dplyr` and `plyranges` are
+available. Loading the `plyranges` namespace enables `dplyr::select()` on
+the returned `GRanges`.
+
 ```{r setup, message=FALSE}
 library(methylVCF)
+has_range_packages <- requireNamespace("dplyr", quietly = TRUE) &&
+    requireNamespace("plyranges", quietly = TRUE)
 ```
 
 ```{r inspect}
@@ -65,14 +71,15 @@ If inspection returns `NA` for the format, rerun it with the known format.
 Omitting `format` from `read_methyl_vcf()` selects DRAGEN by default.
 
 ```{r regional-query}
-region <-
-    tibble::tibble(seqnames = "chr21", start = 13204474L, end = 13204520L) |>
-    plyranges::as_granges()
+region <- GenomicRanges::GRanges("chr21:13204474-13204520")
 
 calls <- read_methyl_vcf(
     dragen_file, region, format = info$format, samples = info$samples[[1L]]
 )
-as.data.frame(calls)[c("start", "sample", "scope", "fraction")]
+```
+
+```{r regional-metadata, eval=has_range_packages}
+dplyr::select(calls, sample, scope, fraction)
 ```
 
 For indexed access, keep the matching TBI or CSI index beside the BGZF
@@ -88,22 +95,15 @@ The two samples in this example have opposite orders of the phased
 heterozygous genotype.
 
 ```{r dragen}
-variant <-
-    tibble::tibble(seqnames = "chr21", start = 13204520L, width = 1L) |>
-    plyranges::as_granges()
-
+variant <- GenomicRanges::GRanges("chr21:13204520")
 calls <- read_methyl_vcf(dragen_file, variant, format = info$format)
-calls |>
-    tibble::as_tibble() |>
-    dplyr::select(
-        sample,
-        genotype,
-        allele_index,
-        haplotype,
-        phase_set,
-        fraction,
-        informative_depth
-    )
+```
+
+```{r dragen-metadata, eval=has_range_packages}
+dplyr::select(
+    calls, sample, genotype, allele_index, haplotype, phase_set, fraction,
+    informative_depth
+)
 ```
 
 In `sample_a`, `1|0` puts ALT first, so the fraction of 0.8 is assigned
@@ -124,21 +124,13 @@ methylation slot for each reported context.
 ```{r rastair}
 file <- system.file("extdata", "rastair-example.vcf", package = "methylVCF")
 info <- inspect_methyl_vcf(file)
-region <-
-    tibble::tibble(seqnames = "chr19", start = 6105744L, end = 6105760L) |>
-    plyranges::as_granges()
+region <- GenomicRanges::GRanges("chr19:6105744-6105760")
 
 calls <- read_methyl_vcf(file, region, format = info$format)
-calls |>
-    tibble::as_tibble() |>
-    dplyr::select(
-        start,
-        strand,
-        motif_origin,
-        allele_index,
-        fraction,
-        informative_depth
-    )
+```
+
+```{r rastair-metadata, eval=has_range_packages}
+dplyr::select(calls, motif_origin, allele_index, fraction, informative_depth)
 ```
 
 At 6,105,750, the reference and de novo contexts have distinct slots.
@@ -162,20 +154,20 @@ unsupported record at position 302.
 
 ```{r diagnostics}
 file <- system.file("extdata", "rastair-2.2.0-synthetic.vcf", package = "methylVCF")
-region <-
-    tibble::tibble(seqnames = "synthetic", start = 300L, end = 320L) |>
-    plyranges::as_granges()
+region <- GenomicRanges::GRanges("synthetic:300-320")
 
 calls <- read_methyl_vcf(
     file, region, format = "rastair", on_problem = "report"
 )
-calls |>
-    tibble::as_tibble() |>
-    dplyr::select(start, motif_origin, fraction, informative_depth)
+```
 
-S4Vectors::metadata(calls)$diagnostics |>
-    tibble::as_tibble() |>
-    dplyr::select(pos, type, reason)
+```{r diagnostic-calls, eval=has_range_packages}
+dplyr::select(calls, motif_origin, fraction, informative_depth)
+```
+
+```{r diagnostic-metadata}
+diagnostics <- S4Vectors::metadata(calls)$diagnostics
+diagnostics[c("pos", "type", "reason")]
 ```
 
 The [validation report][validation] documents the caller versions, fixture

@@ -38,25 +38,25 @@ BiocManager::install("methylVCF", dependencies = TRUE)
 Suppose you have two samples in a methylation-aware gVCF and want to compare
 5mC in a short region. We use an artificial DRAGEN example bundled with the
 package to inspect coverage at each site before aligning sites across the
-samples. The workflow uses [plyranges][plyranges] to work with genomic ranges
-and [tidySummarizedExperiment][tidyse] to view the aligned measurements as
-one row per site and sample.
+samples. The metadata selection and overlap examples run when `dplyr` and
+[plyranges][plyranges] are available. Loading the `plyranges` namespace
+registers methods such as `dplyr::select()` for `GRanges`.
 
 ```{r setup, message=FALSE}
 library(methylVCF)
-library(tidySummarizedExperiment)
+has_range_packages <- requireNamespace("dplyr", quietly = TRUE) &&
+    requireNamespace("plyranges", quietly = TRUE)
 ```
 
 ```{r read}
 vcf <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
-region <-
-    tibble::tibble(seqnames = "chr21", start = 13204474L, end = 13204520L) |>
-    plyranges::as_granges()
+region <- GenomicRanges::GRanges("chr21:13204474-13204520")
 
 calls <- read_methyl_vcf(vcf, region)
-calls |>
-    tibble::as_tibble() |>
-    dplyr::select(start, sample, scope, fraction, informative_depth)
+```
+
+```{r measurement-columns, eval=has_range_packages}
+dplyr::select(calls, sample, scope, fraction, informative_depth)
 ```
 
 Each row represents a reported measurement at a genomic anchor, so a site
@@ -77,36 +77,25 @@ Use `join_overlap_inner()` to retain measurements that overlap a genomic
 feature and add the feature's metadata to the resulting `GRanges`. In this
 example, one artificial feature overlaps two measurements at the same CpG.
 
-```{r overlap}
-features <-
-    tibble::tibble(
-        seqnames = "chr21",
-        start = 13204473L,
-        end = 13204476L,
-        feature = "example feature"
-    ) |> plyranges::as_granges()
+```{r overlap, eval=has_range_packages}
+features <- GenomicRanges::GRanges(
+    "chr21:13204473-13204476", feature = "example feature"
+)
 
-annotated <-
-    calls |>
-    plyranges::join_overlap_inner(features)
-
-annotated |>
-    tibble::as_tibble() |>
-    dplyr::select(start, feature, sample, coverage_status)
+annotated <- plyranges::join_overlap_inner(calls, features)
+dplyr::select(annotated, feature, sample, coverage_status)
 ```
 
 To retain overlapping calls without copying annotation columns, use
 `plyranges::filter_by_overlaps()`.
 
-```{r observed-overlaps}
+```{r observed-overlaps, eval=has_range_packages}
 covered <-
     calls |>
     plyranges::filter_by_overlaps(features) |>
     dplyr::filter(coverage_status == "observed")
 
-covered |>
-    tibble::as_tibble() |>
-    dplyr::select(start, sample, fraction, informative_depth)
+dplyr::select(covered, sample, fraction, informative_depth)
 ```
 
 # Compare reference sites
@@ -117,18 +106,17 @@ reported assays. The two pooled reference sites in this example become rows
 of a `RangedSummarizedExperiment`, with one column per sample.
 
 ```{r align}
-experiment <- calls |> as_methyl_experiment()
+experiment <- as_methyl_experiment(calls)
 ```
 
-With tidySummarizedExperiment loaded, `as_tibble()` puts the observed
-fraction, caller-reported fraction and informative depth side by side so
-you can see why a value is missing.
+Compare the observed fraction, caller-reported fraction and informative
+depth using their shared site rows and sample columns. Use `assay()` to
+retrieve each matrix by name.
 
-```{r site-by-sample, warning=FALSE}
-experiment |>
-    tibble::as_tibble() |>
-    dplyr::select(start, .sample, fraction, reported_fraction, informative_depth) |>
-    dplyr::arrange(start, .sample)
+```{r site-by-sample}
+SummarizedExperiment::assay(experiment, "fraction")
+SummarizedExperiment::assay(experiment, "reported_fraction")
+SummarizedExperiment::assay(experiment, "informative_depth")
 ```
 
 For `sample_b`, the caller reports a zero fraction at 13,204,474 with zero
@@ -150,7 +138,6 @@ utils::sessionInfo()
 ```
 
 [plyranges]: https://tidyomics.github.io/plyranges/
-[tidyse]: https://tidyomics.github.io/tidySummarizedExperiment/
 [dragen]: https://www.illumina.com/science/genomics-research/articles/from-sample-to-insight-streamlining-analysis-illumina-5-base-solution.html
 [rastair]: https://www.rastair.com/
 [variantannotation]: https://bioconductor.org/packages/VariantAnnotation
