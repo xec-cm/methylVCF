@@ -1,8 +1,8 @@
 # methylVCF 0.99.0
 
-- Inspect VCF headers with `inspectMethylVcf()` to check sample IDs,
+- Inspect VCF headers with `inspect_methyl_vcf()` to check sample IDs,
   declared fields and index readability before making a regional query.
-- Query reported 5mC by genomic region and sample with `readMethylVcf()`.
+- Query reported 5mC by genomic region and sample with `read_methyl_vcf()`.
   Supports Illumina DRAGEN 5-Base VCF and gVCF, including reference blocks
   and variants, and Rastair VCF with identifiable reference and de novo
   CpG measurement slots.
@@ -17,7 +17,7 @@
   Report mode retains readable rows and records issues such as
   unprojectable allele offsets, ambiguous Rastair slot layouts, and slots
   with more modified reads than informative reads.
-- Use `asMethylExperiment()` to align reference sites across samples in a
+- Use `as_methyl_experiment()` to align reference sites across samples in a
   `RangedSummarizedExperiment`. Keep reported fractions, coverage-backed
   fractions, depth and coverage status separately, with sample and import
   provenance.

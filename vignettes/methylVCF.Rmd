@@ -49,7 +49,7 @@ region <-
     tibble::tibble(seqnames = "chr21", start = 13204474L, end = 13204520L) |>
     plyranges::as_granges()
 
-calls <- readMethylVcf(vcf, region)
+calls <- read_methyl_vcf(vcf, region)
 calls |>
     tibble::as_tibble() |>
     dplyr::select(start, sample, scope, fraction, informative_depth)
@@ -106,14 +106,14 @@ covered |>
 
 # Compare reference sites
 
-Use `asMethylExperiment()` when the desired unit is a **reference site
+Use `as_methyl_experiment()` when the desired unit is a **reference site
 by sample**. Build the experiment from the original calls so that
 zero-depth reports stay available in the reported assays. The two pooled
 reference sites in the example form a `RangedSummarizedExperiment` with
 genomic rows and sample columns.
 
 ```{r align}
-experiment <- calls |> asMethylExperiment()
+experiment <- calls |> as_methyl_experiment()
 ```
 
 With tidySummarizedExperiment loaded, `as_tibble()` provides a tidy view

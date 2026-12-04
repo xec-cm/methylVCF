@@ -1,6 +1,6 @@
 #' Audit REF and ALT methylation at the same DRAGEN anchor
 #'
-#' @param calls Regional `GRanges` from `readMethylVcf()` in DRAGEN format,
+#' @param calls Regional `GRanges` from `read_methyl_vcf()` in DRAGEN format,
 #'   including the original INFO/M5mC masks. Use one import at a time.
 #' @param filters Exact VCF FILTER values to retain, or `NULL` for all records.
 #' @return A `GRanges` with one row per observed anchor, sample and source
@@ -23,7 +23,7 @@
 #'   reported (`ref_only` or `alt_only`), an absent expected call, and
 #'   ambiguous duplicates.
 #' @noRd
-pairAllelicMethylation <- function(calls, filters = c("PASS", ".")) {
+pair_allelic_methylation <- function(calls, filters = c("PASS", ".")) {
     validate_methyl_filters(filters)
     dragen <- inherits(calls, "GRanges") && identical(S4Vectors::metadata(calls)$format, "dragen")
     if (!dragen) {
@@ -45,7 +45,7 @@ pairAllelicMethylation <- function(calls, filters = c("PASS", ".")) {
     if (!all(required %in% names(fields))) {
         cli::cli_abort(
             paste(
-                "Read {.arg calls} again with readMethylVcf()",
+                "Read {.arg calls} again with read_methyl_vcf()",
                 "to retain the source masks."
             ),
             call = NULL

@@ -7,7 +7,7 @@
 #' @param file Path to a local VCF or gVCF, optionally compressed.
 #' @param format The expected caller, `"dragen"` or `"rastair"`. With `NULL`,
 #'   identify the caller from the header when possible.
-#' @param check_index Logical. Try to open the index that [readMethylVcf()]
+#' @param check_index Logical. Try to open the index that [read_methyl_vcf()]
 #'   would select. Set to `FALSE` to check only for its presence.
 #'
 #' @return A list of class `methylVCF_inspection` with a console summary and
@@ -36,15 +36,15 @@
 #'   error. The checks do not infer missing reference builds or require
 #'   a particular declared methylation-vector cardinality.
 #'
-#' @seealso [readMethylVcf()] to query and interpret the records.
+#' @seealso [read_methyl_vcf()] to query and interpret the records.
 #' @examples
 #' file <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
-#' info <- inspectMethylVcf(file)
+#' info <- inspect_methyl_vcf(file)
 #' info
 #' info$samples
 #' @export
 #' @md
-inspectMethylVcf <- function(file, format = NULL, check_index = TRUE) {
+inspect_methyl_vcf <- function(file, format = NULL, check_index = TRUE) {
     validate_vcf_file(file)
     if (!is.logical(check_index) || length(check_index) != 1L || is.na(check_index)) {
         cli::cli_abort("{.arg check_index} must be TRUE or FALSE.", call = NULL)
@@ -195,7 +195,7 @@ inspect_vcf_index <- function(file, check_index) {
 }
 
 #' Print a compact methylation VCF inspection
-#' @param x Inspection from [inspectMethylVcf()].
+#' @param x Inspection from [inspect_methyl_vcf()].
 #' @param ... Unused.
 #' @return Invisibly, the original inspection.
 #' @export
@@ -206,7 +206,7 @@ print.methylVCF_inspection <- function(x, ...) {
 }
 
 #' Format a compact methylation VCF inspection
-#' @param x Inspection from [inspectMethylVcf()].
+#' @param x Inspection from [inspect_methyl_vcf()].
 #' @param ... Unused.
 #' @return A character vector with one line per element.
 #' @export

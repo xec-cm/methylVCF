@@ -39,7 +39,7 @@ write_complex_fixture <- function(fixture) {
 test_that("phased methylation slots follow the genotype order", {
     query <- vcf_region("chr21", 13204520L, 13204534L)
     variants <- as.data.frame(
-        readMethylVcf(dragen_file, query, format = "dragen")
+        read_methyl_vcf(dragen_file, query, format = "dragen")
     )
     alt_first <- variants[variants$start == 13204520L, ]
     ref_first <- variants[variants$start == 13204534L, ]
@@ -59,7 +59,7 @@ test_that("phased methylation slots follow the genotype order", {
 test_that("phased homozygotes preserve pooled and per-haplotype measurements", {
     query <- vcf_region("chr21", 13204540L, 13204550L)
     homozygous <- as.data.frame(
-        readMethylVcf(dragen_file, query, format = "dragen")
+        read_methyl_vcf(dragen_file, query, format = "dragen")
     )
 
     expect_identical(homozygous$start, c(13204540L, 13204550L, 13204550L))
@@ -80,7 +80,7 @@ test_that("assigned alleles and missing informative depth remain distinct", {
 
     query <- vcf_region("chr21", 13204600L, 13204610L)
     decoded <- as.data.frame(
-        readMethylVcf(fixture, query, samples = "dragen_demo")
+        read_methyl_vcf(fixture, query, samples = "dragen_demo")
     )
     expect_identical(decoded$start, c(13204600L, 13204610L, 13204610L))
     expect_identical(decoded$allele, c("C", "G", "C"))
@@ -94,7 +94,7 @@ test_that("assigned alleles and missing informative depth remain distinct", {
     )
 
     unavailable <- as.data.frame(
-        readMethylVcf(fixture, vcf_region("chr21", 13204640L))
+        read_methyl_vcf(fixture, vcf_region("chr21", 13204640L))
     )
     expect_identical(unavailable$fraction, c(NA_real_, 0.4))
     expect_identical(unavailable$informative_depth, rep(NA_integer_, 2L))
@@ -111,7 +111,7 @@ test_that("report mode collects slot and sample problems in one warning", {
     query <- vcf_region("chr21", 13204620L, 13204630L)
 
     invalid <- expect_error(
-        readMethylVcf(fixture, query),
+        read_methyl_vcf(fixture, query),
         class = "methylVCF_import_error"
     )
     expect_identical(invalid$chrom, "chr21")
@@ -124,7 +124,7 @@ test_that("report mode collects slot and sample problems in one warning", {
 
     warnings <- list()
     partial <- withCallingHandlers(
-        readMethylVcf(fixture, query, on_problem = "report"),
+        read_methyl_vcf(fixture, query, on_problem = "report"),
         warning = function(w) {
             warnings[[length(warnings) + 1L]] <<- w
             invokeRestart("muffleWarning")
@@ -175,7 +175,7 @@ test_that("DRAGEN skips unmeasured records and diagnoses inconsistent annotation
     writeLines(c(lines[startsWith(lines, "#")], records), file)
 
     expect_warning(
-        calls <- readMethylVcf(file, vcf_region("chr21", 100L, 114L), on_problem = "report"),
+        calls <- read_methyl_vcf(file, vcf_region("chr21", 100L, 114L), on_problem = "report"),
         class = "methylVCF_import_warning"
     )
     issues <- S4Vectors::metadata(calls)$diagnostics

@@ -45,7 +45,7 @@ rastair_region <- region("chr19", 6103156L, 6143156L)
 source <- raw_records(readLines(rastair_file))
 expected <- do.call(rbind, lapply(source, raw_rastair))
 expected$alt[expected$alt == "."] <- ""
-calls <- readMethylVcf(rastair_file, rastair_region, format = "rastair")
+calls <- read_methyl_vcf(rastair_file, rastair_region, format = "rastair")
 metadata <- S4Vectors::metadata(calls)
 observed <- as.data.frame(calls)
 expected_strand <- unname(c(C = "+", G = "-")[expected$ref])
@@ -78,7 +78,7 @@ stopifnot(
 kept <- which(expected$filter == "PASS")
 stopifnot(!anyDuplicated(expected$position[kept]))
 kept <- kept[order(expected$position[kept])]
-experiment <- asMethylExperiment(calls)
+experiment <- as_methyl_experiment(calls)
 sites <- SummarizedExperiment::rowRanges(experiment)
 assays <- SummarizedExperiment::assays(experiment, withDimnames = FALSE)
 sample_info <- SummarizedExperiment::colData(experiment)
@@ -127,7 +127,7 @@ insertion <- 3042652L
 records <- hg_records(c(pos, insertion))
 source_pos <- as.integer(vapply(records, `[[`, character(1L), 2L))
 stopifnot(identical(source_pos, c(pos, insertion)))
-hg_calls <- readMethylVcf(hg002_file, region("chr1", anchors))
+hg_calls <- read_methyl_vcf(hg002_file, region("chr1", anchors))
 stopifnot(length(hg_calls) == length(anchors))
 for (i in seq_along(anchors)) {
     raw <- records[[i]]
@@ -164,7 +164,9 @@ mask <- sub("M5mC=", "", grep("^M5mC=", info, value = TRUE))
 alt3 <- strsplit(mask, ",", fixed = TRUE)[[1L]][[4L]]
 offsets <- gregexpr("[Zzxh]", alt3)[[1L]] - 1L
 insert_calls <- withCallingHandlers(
-    readMethylVcf(hg002_file, region("chr1", insertion), on_problem = "report"),
+    read_methyl_vcf(
+        hg002_file, region("chr1", insertion), on_problem = "report"
+    ),
     methylVCF_import_warning = function(cnd) invokeRestart("muffleWarning")
 )
 omitted <- S4Vectors::metadata(insert_calls)$diagnostics

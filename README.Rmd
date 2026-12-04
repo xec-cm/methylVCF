@@ -51,7 +51,7 @@ BiocManager::install("methylVCF", dependencies = TRUE)
 The examples use plyranges for genomic ranges and tidySummarizedExperiment
 for site-by-sample tables.
 
-Use `inspectMethylVcf()` to check sample names, methylation fields and index
+Use `inspect_methyl_vcf()` to check sample names, methylation fields and index
 readability before a regional query.
 
 Build a one-base interval with plyranges and read the reported
@@ -65,21 +65,21 @@ site <-
     tibble::tibble(seqnames = "chr21", start = 13204474L, width = 1L) |>
     plyranges::as_granges()
 
-readMethylVcf(vcf, site) |>
+read_methyl_vcf(vcf, site) |>
     tibble::as_tibble() |>
     dplyr::select(seqnames, start, sample, fraction, informative_depth)
 ```
 
 Use `plyranges::join_overlap_inner()` to annotate calls with genomic
 features. For aligned reference measurements, pass the original ranges
-to `asMethylExperiment()`. The experiment keeps reported values and
+to `as_methyl_experiment()`. The experiment keeps reported values and
 coverage-backed fractions in separate assays.
 
 ## Articles
 
 - **Explore methylation in a region** with `vignette("methylVCF")`.
 - **Inspect and read your own DRAGEN or Rastair files** with
-  `inspectMethylVcf()` and `vignette("input-vcf")`.
+  `inspect_methyl_vcf()` and `vignette("input-vcf")`.
 - **Reproduce the HG002 case study** with `vignette("dragen-hg002")`.
 
 ## Community

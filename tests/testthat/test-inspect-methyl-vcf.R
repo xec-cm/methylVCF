@@ -2,7 +2,7 @@ test_that("inspection reports caller-specific fields and sample metadata", {
     multisample <- system.file(
         "extdata", "dragen-multisample.g.vcf", package = "methylVCF"
     )
-    dragen <- inspectMethylVcf(multisample)
+    dragen <- inspect_methyl_vcf(multisample)
 
     expect_s3_class(dragen, "methylVCF_inspection")
     expect_identical(dragen$format, "dragen")
@@ -20,7 +20,7 @@ test_that("inspection reports caller-specific fields and sample metadata", {
     expect_identical(dragen$fields$type[fraction], "Float")
     expect_false(any(dragen$checks$status == "error"))
 
-    rastair <- inspectMethylVcf(rastair_file)
+    rastair <- inspect_methyl_vcf(rastair_file)
     expect_identical(rastair$format, "rastair")
     expect_identical(rastair$caller_version, "2.3.0-rc1")
     expect_identical(rastair$samples, "rastair_demo")
@@ -32,7 +32,7 @@ test_that("inspection reports caller-specific fields and sample metadata", {
 
 test_that("inspection prints declared fields and diagnostic severity", {
     testthat::local_reproducible_output(crayon = TRUE)
-    rendered <- capture.output(print(inspectMethylVcf(dragen_file)))
+    rendered <- capture.output(print(inspect_methyl_vcf(dragen_file)))
     plain <- trimws(cli::ansi_strip(rendered))
     title <- grep("Methylation VCF inspection", plain, fixed = TRUE)
     expect_identical(plain[title + 1L], "")
@@ -42,7 +42,7 @@ test_that("inspection prints declared fields and diagnostic severity", {
     expect_true(paste(cli::symbol$tick, "Header checks: passed") %in% plain)
 
     testthat::local_reproducible_output()
-    mismatch <- inspectMethylVcf(dragen_file, format = "rastair")
+    mismatch <- inspect_methyl_vcf(dragen_file, format = "rastair")
     issues <- trimws(format(mismatch))
     expect_false(any(cli::ansi_has_any(issues)))
     expect_true(paste(cli::symbol$cross, "Header checks: failed") %in% issues)
@@ -57,21 +57,21 @@ test_that("missing methylation declarations are reported without reading records
     header <- lines[startsWith(lines, "#")]
     bad_record <- "this is deliberately not a VCF record"
     writeLines(c(header, bad_record), file)
-    expect_false(any(inspectMethylVcf(file)$checks$status == "error"))
+    expect_false(any(inspect_methyl_vcf(file)$checks$status == "error"))
 
     header <- header[!startsWith(header, "##FORMAT=<ID=DPM5mC,")]
     writeLines(c(header, bad_record), file)
-    rendered <- format(inspectMethylVcf(file))
+    rendered <- format(inspect_methyl_vcf(file))
     expect_true(paste(cli::symbol$warning, "Header checks: passed with warnings") %in% rendered)
 
     header <- header[!startsWith(header, "##FORMAT=<ID=M5mC,")]
     writeLines(c(header, bad_record), file)
-    info <- inspectMethylVcf(file, format = "dragen")
+    info <- inspect_methyl_vcf(file, format = "dragen")
     expect_identical(info$format, "dragen")
     expect_identical(info$checks$check[info$checks$status == "error"], "FORMAT/M5mC")
 
     writeLines(header[!startsWith(header, "#CHROM")], file)
-    expect_error(inspectMethylVcf(file), "Missing #CHROM", fixed = TRUE)
+    expect_error(inspect_methyl_vcf(file), "Missing #CHROM", fixed = TRUE)
 })
 
 test_that("inspection distinguishes absent, detected, readable and unreadable indexes", {
@@ -83,26 +83,26 @@ test_that("inspection distinguishes absent, detected, readable and unreadable in
     file <- file.path(directory, basename(fixture))
     expect_true(file.copy(fixture, file))
 
-    unindexed <- inspectMethylVcf(file)
+    unindexed <- inspect_methyl_vcf(file)
     expect_identical(unindexed$index$status, "absent")
 
     Rsamtools::indexTabix(file, format = "vcf")
-    tbi <- inspectMethylVcf(file)
+    tbi <- inspect_methyl_vcf(file)
     expect_identical(tbi$index$status, "readable")
     expect_identical(tolower(tbi$index$type), "tbi")
     expect_true("chr21" %in% tbi$index$contigs)
 
     expect_true(file.copy(paste0(fixture, ".csi"), paste0(file, ".csi")))
-    csi <- inspectMethylVcf(file)
+    csi <- inspect_methyl_vcf(file)
     expect_identical(csi$index$status, "readable")
     expect_identical(tolower(csi$index$type), "csi")
 
     writeLines("Invalid index", paste0(file, ".csi"))
-    unprobed <- inspectMethylVcf(file, check_index = FALSE)
+    unprobed <- inspect_methyl_vcf(file, check_index = FALSE)
     expect_identical(unprobed$index$status, "detected")
     expect_identical(tolower(unprobed$index$type), "csi")
 
-    broken <- inspectMethylVcf(file)
+    broken <- inspect_methyl_vcf(file)
     expect_identical(broken$index$status, "unreadable")
     expect_identical(tolower(broken$index$type), "csi")
     expect_match(broken$index$path, "[.]csi$")
@@ -127,14 +127,14 @@ test_that("structured header fields are parsed in any order", {
     lines[contig] <- '##contig=<ID=chr21,length=46709983,assembly="GRCh38">'
     writeLines(lines, file)
 
-    info <- inspectMethylVcf(file, format = "rastair")
+    info <- inspect_methyl_vcf(file, format = "rastair")
     expect_identical(info$caller, "dragen")
     expect_identical(info$format, "rastair")
     expect_identical(unname(Seqinfo::genome(info$seqinfo)), "GRCh38")
     status <- info$checks$status
     expect_identical(status[info$checks$check == "caller"], "error")
     expect_identical(status[info$checks$check == "FORMAT/M5mC"], "pass")
-    expect_length(readMethylVcf(file, vcf_region("chr21", 13204474L)), 1L)
+    expect_length(read_methyl_vcf(file, vcf_region("chr21", 13204474L)), 1L)
 
     rendered <- paste(capture.output(print(info)), collapse = "\n")
     expect_match(rendered, basename(file), fixed = TRUE)

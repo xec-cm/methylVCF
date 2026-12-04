@@ -1,7 +1,7 @@
 test_that("Rastair retains the two strands and their original depth counts", {
     query <- vcf_region("chr19", 6105744L, 6105745L)
     strand_calls <- as.data.frame(
-        readMethylVcf(rastair_file, query, format = "rastair")
+        read_methyl_vcf(rastair_file, query, format = "rastair")
     )
 
     expect_identical(strand_calls$start, c(6105744L, 6105745L))
@@ -13,7 +13,9 @@ test_that("Rastair retains the two strands and their original depth counts", {
 
 test_that("Rastair keeps reference and de novo CpG contexts separate", {
     query <- vcf_region("chr19", 6105750L)
-    cpg <- as.data.frame(readMethylVcf(rastair_file, query, format = "rastair"))
+    cpg <- as.data.frame(
+        read_methyl_vcf(rastair_file, query, format = "rastair")
+    )
 
     expect_identical(cpg$start, rep(6105750L, 2L))
     expect_identical(cpg$genotype, rep("1/1", 2L))
@@ -42,14 +44,14 @@ test_that("Rastair reports invalid read counts for each affected context", {
     region <- vcf_region("chr19", 100L, 103L)
 
     error <- expect_error(
-        readMethylVcf(file, region, format = "rastair"),
+        read_methyl_vcf(file, region, format = "rastair"),
         "Rastair ADM5mC exceeds DPM5mC", class = "methylVCF_import_error"
     )
     expect_identical(error$type, "invalid")
     expect_identical(error$value_index, 1L)
 
     expect_warning(
-        calls <- readMethylVcf(file, region, format = "rastair", on_problem = "report"),
+        calls <- read_methyl_vcf(file, region, format = "rastair", on_problem = "report"),
         class = "methylVCF_import_warning"
     )
     issues <- S4Vectors::metadata(calls)$diagnostics
@@ -73,7 +75,7 @@ test_that("a de novo CpG is assigned only to a unique local allele", {
     file <- tempfile(fileext = ".vcf")
     on.exit(unlink(file), add = TRUE)
     writeLines(c(header, records), file)
-    calls <- readMethylVcf(
+    calls <- read_methyl_vcf(
         file, vcf_region("chr19", 100L, 102L), format = "rastair"
     )
     expect_identical(calls$allele_index, c(NA_integer_, 0L, 1L))
@@ -90,7 +92,7 @@ test_that("Rastair 2.2.0 retains single slots and reports combined contexts", {
     )
     region <- vcf_region("synthetic", 101L, 303L)
     expect_warning(
-        calls <- readMethylVcf(
+        calls <- read_methyl_vcf(
             vcf, region, format = "rastair", on_problem = "report"
         ),
         class = "methylVCF_import_warning"
@@ -117,7 +119,7 @@ test_that("Rastair 2.2.0 retains single slots and reports combined contexts", {
     expect_match(metadata$diagnostics$reason, "single methylation slot")
 
     error <- expect_error(
-        readMethylVcf(vcf, region, format = "rastair"),
+        read_methyl_vcf(vcf, region, format = "rastair"),
         class = "methylVCF_import_error"
     )
     expect_identical(error$pos, 302L)
@@ -148,7 +150,7 @@ test_that("Rastair distinguishes unmeasured records from invalid CpG annotations
     writeLines(c(lines[startsWith(lines, "#")], records), file)
 
     expect_warning(
-        calls <- readMethylVcf(
+        calls <- read_methyl_vcf(
             file, vcf_region("chr19", 100L, 108L), format = "rastair", on_problem = "report"
         ),
         class = "methylVCF_import_warning"

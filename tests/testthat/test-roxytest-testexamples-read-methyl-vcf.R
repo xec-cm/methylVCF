@@ -2,11 +2,11 @@
 
 # File R/"read-methyl-vcf.R": @testexamples
 
-test_that("Function readMethylVcf() @ L98", {
+test_that("Function read_methyl_vcf() @ L98", {
   
   file <- system.file("extdata", "dragen-example.g.vcf", package = "methylVCF")
   region <- GenomicRanges::GRanges("chr21", IRanges::IRanges(13204474L))
-  result <- readMethylVcf(file, region, format = "dragen")
+  result <- read_methyl_vcf(file, region, format = "dragen")
   result
   
   testthat::expect_s4_class(result, "GRanges")

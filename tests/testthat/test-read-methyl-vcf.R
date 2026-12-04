@@ -1,6 +1,6 @@
 test_that("reference blocks preserve source coordinates and metadata", {
     block_region <- vcf_region("chr21", 13204474L)
-    block <- readMethylVcf(dragen_file, block_region, format = "dragen")
+    block <- read_methyl_vcf(dragen_file, block_region, format = "dragen")
     block_table <- as.data.frame(block)
 
     expect_identical(as.character(block_table$seqnames), "chr21")
@@ -18,7 +18,7 @@ test_that("reference blocks preserve source coordinates and metadata", {
     )
     expect_equal(nrow(S4Vectors::metadata(block)$diagnostics), 0L)
 
-    selected <- readMethylVcf(
+    selected <- read_methyl_vcf(
         dragen_file,
         block_region,
         format = "dragen",
@@ -26,7 +26,7 @@ test_that("reference blocks preserve source coordinates and metadata", {
     )
     expect_identical(as.data.frame(selected), block_table)
 
-    named <- readMethylVcf(
+    named <- read_methyl_vcf(
         dragen_file,
         block_region,
         samples = c(alias = "dragen_demo")
@@ -38,7 +38,7 @@ test_that("reference blocks preserve source coordinates and metadata", {
 test_that("overlapping windows select the reported anchors once", {
     query <- vcf_region("chr21", 13204474L)
     block_table <- as.data.frame(
-        readMethylVcf(dragen_file, query, format = "dragen")
+        read_methyl_vcf(dragen_file, query, format = "dragen")
     )
     overlapping <- vcf_region(
         "chr21",
@@ -48,14 +48,14 @@ test_that("overlapping windows select the reported anchors once", {
     empty <- vcf_region("chr21", 13204475L)
 
     expect_identical(
-        as.data.frame(readMethylVcf(dragen_file, overlapping)),
+        as.data.frame(read_methyl_vcf(dragen_file, overlapping)),
         block_table
     )
-    expect_length(readMethylVcf(dragen_file, empty), 0L)
+    expect_length(read_methyl_vcf(dragen_file, empty), 0L)
 })
 
 test_that("an empty query returns an empty GRanges and no diagnostics", {
-    calls <- readMethylVcf(dragen_file, GenomicRanges::GRanges())
+    calls <- read_methyl_vcf(dragen_file, GenomicRanges::GRanges())
     expect_s4_class(calls, "GRanges")
     expect_length(calls, 0L)
     expect_identical(nrow(S4Vectors::metadata(calls)$diagnostics), 0L)
@@ -70,14 +70,14 @@ test_that("regional imports retain the declared sequence dictionary", {
     lines <- append(lines, "##contig=<ID=chrUn,assembly=GRCh38>", after = contig)
     writeLines(lines, file)
 
-    declared <- inspectMethylVcf(file)$seqinfo
-    calls <- readMethylVcf(file, vcf_region("chr21", 13204474L))
-    empty <- readMethylVcf(file, GenomicRanges::GRanges())
+    declared <- inspect_methyl_vcf(file)$seqinfo
+    calls <- read_methyl_vcf(file, vcf_region("chr21", 13204474L))
+    empty <- read_methyl_vcf(file, GenomicRanges::GRanges())
     expect_identical(GenomicRanges::seqinfo(calls), declared)
     expect_identical(GenomicRanges::seqinfo(empty), declared)
     expect_identical(Seqinfo::genome(calls), c(chr21 = "GRCh38", chrUn = "GRCh38"))
 
-    absent <- readMethylVcf(file, vcf_region("chrAbsent", 1L))
+    absent <- read_methyl_vcf(file, vcf_region("chrAbsent", 1L))
     expect_length(absent, 0L)
     expect_identical(Seqinfo::seqlevels(absent), c("chr21", "chrUn", "chrAbsent"))
     expect_identical(Seqinfo::seqlengths(absent)[["chrAbsent"]], NA_integer_)
