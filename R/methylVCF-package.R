@@ -21,6 +21,6 @@
 #' @seealso
 #' - `vignette("methylVCF")` for a regional comparison of two samples.
 #' - `vignette("input-vcf")` for input files and import diagnostics.
-#' - `vignette("dragen-hg002")` for a DRAGEN case study.
+#' - `vignette("regional-profile")` for a case study exploring a regional methylation profile.
 #' @md
 "_PACKAGE"

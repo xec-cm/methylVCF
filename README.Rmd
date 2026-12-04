@@ -80,7 +80,7 @@ coverage-backed fractions in separate assays.
 - **Explore methylation in a region** with `vignette("methylVCF")`.
 - **Inspect and read your own DRAGEN or Rastair files** with
   `inspect_methyl_vcf()` and `vignette("input-vcf")`.
-- **Reproduce the HG002 case study** with `vignette("dragen-hg002")`.
+- **Follow a real methylation VCF from regional query to plot** with `vignette("regional-profile")`.
 
 ## Community
 

@@ -39,7 +39,7 @@ SummarizedExperiment::assay(experiment, "fraction")
 \itemize{
 \item \code{vignette("methylVCF")} for a regional comparison of two samples.
 \item \code{vignette("input-vcf")} for input files and import diagnostics.
-\item \code{vignette("dragen-hg002")} for a DRAGEN case study.
+\item \code{vignette("regional-profile")} for a case study exploring a regional methylation profile.
 }
 }
 \author{

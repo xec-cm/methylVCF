@@ -36,7 +36,7 @@ python3 "$package_root/inst/scripts/generate-vcf-examples.py"
 From the scratch directory, use `cmp "$package_root/inst/extdata/FILE" FILE`
 with each generated file name to check byte-for-byte equivalence.
 
-## VCF emitted by Rastair 2.2.0
+## Synthetic VCF emitted by Rastair 2.2.0
 
 Use Python 3, samtools and Rastair 2.2.0. Continue in the same scratch
 directory. The generator uses a fixed seed to construct an artificial
@@ -62,9 +62,44 @@ The packaged file has SHA-256
 Rastair software attribution is Copyright © 2025, University of Oxford.
 [Rastair license][license]
 
-The [caller validation report][validation] covers the separate HG002 and
-biological Rastair comparisons, including the input sources and expected
-results.
+## Mouse TAPS calls on chromosome 19
+
+The case study uses TAPS reads from mouse E14 embryonic stem cells
+(GEO sample GSM3454335, study GSE112520). We generated the VCF from the
+regional alignment and reference distributed as Rastair test inputs.
+The package includes the resulting measurements and Tabix index.
+[Original study](https://doi.org/10.1038/s41587-019-0041-2) ·
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3454335) ·
+[Read provenance](https://github.com/nf-core/test-datasets/blob/4f404b089ca0a4211601bbf1568084202dbbe699/testdata/taps/README.md)
+
+From a methylVCF checkout, download the five inputs from the pinned
+Rastair revision to an empty directory. Use Rastair 2.2.0 (Copyright ©
+2025, University of Oxford), bcftools and HTSlib 1.23.1. The script calls
+chr19:6103156–6143156 on mm10, restores the full reference contig lengths
+in the header, compresses the VCF with BGZF and builds its Tabix index.
+
+```sh
+script="$PWD/inst/scripts/generate-mouse-taps.sh"
+scratch=$(mktemp -d)
+cd "$scratch"
+revision=23d096617e3f9f46bd9405b16518b2111868c02b
+source_url="https://raw.githubusercontent.com/bsbludwig/rastair/$revision/tests/data"
+for file in test.bam test.bam.bai test.fasta.gz test.fasta.gz.fai test.fasta.gz.gzi
+do
+    curl -fLO "$source_url/$file" || exit 1
+done
+bash "$script"
+shasum -a 256 biological-reheader.vcf rastair-mouse-taps.vcf.gz*
+```
+
+| File | SHA-256 |
+| --- | --- |
+| Corrected uncompressed VCF (1,901 records) | `6fd60dc0c80eedace6ec2690aed3b10eb720c222adf08cb57a60cec0a098e87b` |
+| Bundled VCF | `07fb479937af15e4e11c085daac3bb72ca7607e31923ac5b3d8327c41dcb911b` |
+| Bundled Tabix index | `75e373bc4c2f002493e9a9bd512ec2519a54b71274d603d678b025ba9b5d0c82` |
+
+The [caller validation report][validation] records the input checksums
+and comparisons of the original VCF records with the imported assays.
 
 [dragen]: https://illumina.github.io/IlluminaConnectedAnnotationsDocumentation/core-functionality/methylation-annotation/
 [header]: https://github.com/bsbludwig/rastair/blob/23d096617e3f9f46bd9405b16518b2111868c02b/tests/snapshots/call_cli__vcf_with_all_fields.snap

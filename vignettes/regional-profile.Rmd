@@ -1,0 +1,109 @@
+---
+title: "From a methylation VCF to a regional profile"
+output:
+  BiocStyle::html_document:
+    toc: true
+vignette: >
+    %\VignetteIndexEntry{From a methylation VCF to a regional profile}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
+---
+
+Given a VCF with methylation calls, what does methylation look like across a
+region of interest, and which measurements have reads to support them?
+Here we use methylVCF to inspect a file, extract calls by genomic position
+and plot the resulting CpG profile. We then return to two positions to
+see how read depth changes the interpretation of a reported zero.
+
+Our example is a 40 kb window on chromosome 19 in mouse embryonic stem
+cells (mm10). The same inspection and query functions accept Rastair VCFs
+and Illumina DRAGEN 5-Base VCFs or gVCFs.
+
+# Inspect the file and query the region
+
+The header identifies the caller and samples. A readable Tabix index
+allows the importer to retrieve just the records overlapping our interval.
+
+```{r import, message=FALSE}
+library(methylVCF)
+
+vcf <- system.file("extdata", "rastair-mouse-taps.vcf.gz",
+                   package = "methylVCF", mustWork = TRUE)
+info <- inspect_methyl_vcf(vcf)
+info[c("format", "samples")]
+info$index[c("type", "status")]
+
+region <- GenomicRanges::GRanges("chr19:6103156-6143156")
+calls <- read_methyl_vcf(vcf, region, format = info$format)
+head(calls[, c("fraction", "informative_depth", "coverage_status")], 3)
+```
+
+# Plot the regional profile
+
+The query returns a `GRanges` with one row per measurement. Convert it to a
+`RangedSummarizedExperiment` to access the fractions and read depths as
+matrices, with positions in rows and samples in columns.
+
+Each point is a strand-specific reference CpG measurement from a
+`PASS` record with informative reads. The points cluster near zero around
+6.119 Mb and 6.141 Mb, while nearby intervals span a wider range of
+fractions.
+
+```{r regional-profile, fig.width=7, fig.height=3.5, crop=NULL, fig.alt="CpG methylation on mouse chromosome 19, with clusters near zero around 6.119 and 6.141 Mb and more variable fractions in the flanking regions."}
+experiment <- as_methyl_experiment(calls)
+position <- GenomicRanges::start(SummarizedExperiment::rowRanges(experiment))
+values <- SummarizedExperiment::assays(experiment)
+sample_id <- colnames(experiment)[1L]
+fraction <- values$fraction[, sample_id]
+observed <- !is.na(fraction)
+graphics::par(mar = c(4, 4.5, 0.8, 0.8))
+graphics::plot(
+    position[observed] / 1e6, fraction[observed],
+    pch = 16, cex = 0.65, col = grDevices::adjustcolor("#147D78", 0.55),
+    ylim = c(0, 1), yaxt = "n", bty = "l",
+    xlab = "Position on chr19 (Mb, mm10)", ylab = "CpG methylation fraction"
+)
+graphics::axis(2, at = seq(0, 1, by = 0.25), las = 1)
+```
+
+# Compare two reported zeros
+
+Near the left edge of the profile, the VCF reports zeros at two nearby
+positions. Only one appears in the plot. Compare the
+number of informative reads at each position, then inspect the fractions
+that methylVCF retains for analysis.
+
+```{r compare-zeros}
+selected <- which(position %in% c(6106248L, 6106281L))
+tibble::tibble(
+    position = position[selected],
+    reported_fraction = values$reported_fraction[selected, sample_id],
+    informative_depth = values$informative_depth[selected, sample_id],
+    fraction = values$fraction[selected, sample_id],
+    row.names = NULL
+)
+```
+
+At 6,106,248, both informative reads support an unmethylated call. At
+6,106,281, the informative depth is zero. The experiment keeps the caller's
+reported zero and sets the fraction used for analysis to `NA`.
+
+# About the example data
+
+[Liu et al.][study] used TET-assisted pyridine borane sequencing (TAPS)
+to measure modified cytosines in mouse embryonic stem cells. Rastair 2.2.0
+called methylation from the aligned reads and wrote the VCF used here.
+The package includes this regional VCF and its index.
+
+The VCF generation recipe is installed at
+`system.file("scripts", "README.md", package = "methylVCF")`.
+For examples of phased alleles and DRAGEN reference blocks, see the
+[regional tutorial](methylVCF.html).
+
+# Session information
+
+```{r session-info}
+utils::sessionInfo()
+```
+
+[study]: https://doi.org/10.1038/s41587-019-0041-2

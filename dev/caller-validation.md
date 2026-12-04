@@ -1,8 +1,8 @@
 # Validation against caller output
 
 This check compares VCF fields with `read_methyl_vcf()` and, for reference
-CpGs, with all five assays in `as_methyl_experiment()`. The package tests and
-vignette use small offline fixtures.
+CpGs, with all five assays in `as_methyl_experiment()`. The [mouse TAPS case study recipe](../inst/scripts/README.md#mouse-taps-calls-on-chromosome-19)
+documents how to regenerate the biological mouse VCF distributed with the package.
 
 ## Rastair 2.2.0 on mouse TAPS reads
 
@@ -38,7 +38,7 @@ positions exceed the declared length.
 
 Validate the output from the root of an installed checkout. The script
 takes the reheadered Rastair VCF and the indexed public HG002 gVCF or the
-local excerpt described in the vignette.
+local excerpt described in the DRAGEN section below.
 
 ```sh
 Rscript --vanilla dev/validate-caller-output.R \
@@ -93,7 +93,7 @@ Separate hand-written fixtures cover explicit missing fractions and both
 slots at one position.
 
 The fixture uses synthetic sequence and reads created for methylVCF.
-The upstream biological files are fetched only for local comparison.
+The upstream BAM and reference are inputs to local VCF generation and validation.
 The upstream repository makes them publicly accessible without a separate
 redistribution license identified in its data directory. Rastair software
 attribution is Copyright © 2025, University of Oxford. [Rastair license][license]

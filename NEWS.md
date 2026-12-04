@@ -21,5 +21,5 @@
   `RangedSummarizedExperiment`. Keep reported fractions, coverage-backed
   fractions, depth and coverage status separately, with sample and import
   provenance.
-- Include offline examples for both callers and a reproducible HG002 DRAGEN
-  case study.
+- Include offline examples for both callers and an indexed Rastair case study
+  using biological TAPS data.
