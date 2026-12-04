@@ -14,7 +14,7 @@ pkgload::load_all(quiet = TRUE, export_all = FALSE)
 # methylVCF <img src="man/figures/logo.png" align="right" width="140" alt="" />
 
 <!-- badges: start -->
-[![R-universe checks on devel][ci-badge]][ci]
+[![R-universe checks][r-universe-badge]][r-universe]
 [![MIT license][license-badge]][license]
 <!-- badges: end -->
 
@@ -91,8 +91,8 @@ coverage-backed fractions in separate assays.
 - [Contribute to methylVCF](.github/CONTRIBUTING.md). See how to work on the
   package and run the checks locally.
 
-[ci-badge]: https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml/badge.svg?branch=devel
-[ci]: https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml?query=branch%3Adevel
+[r-universe-badge]: https://biocstaging.r-universe.dev/methylVCF/badges/checks
+[r-universe]: https://biocstaging.r-universe.dev/methylVCF#checktable
 [license-badge]: https://img.shields.io/badge/license-MIT-blue.svg
 [license]: https://opensource.org/license/mit
 [bug]: https://github.com/xec-cm/methylVCF/issues/new?template=bug-report.md

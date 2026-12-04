@@ -5,8 +5,8 @@
 
 <!-- badges: start -->
 
-[![R-universe checks on
-devel](https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml/badge.svg?branch=devel)](https://github.com/xec-cm/methylVCF/actions/workflows/check-bioc.yml?query=branch%3Adevel)
+[![R-universe
+checks](https://biocstaging.r-universe.dev/methylVCF/badges/checks)](https://biocstaging.r-universe.dev/methylVCF#checktable)
 [![MIT
 license](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/license/mit)
 <!-- badges: end -->
