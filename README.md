@@ -34,88 +34,17 @@ BiocManager::install("xec-cm/methylVCF", dependencies = TRUE)
 
 ## Quick start
 
-The examples use plyranges for genomic ranges and
-tidySummarizedExperiment for site-by-sample tables.
-
 Use `inspect_methyl_vcf()` to check sample names, methylation fields and
 index readability before a regional query.
 
-Build a one-base interval with plyranges and read the reported
-measurements from a bundled DRAGEN gVCF.
+Read the measurements reported in a short interval on chromosome 21 from
+a bundled DRAGEN gVCF.
 
 ``` r
 library(methylVCF)
-library(plyranges)
-#> Loading required package: BiocGenerics
-#> Loading required package: generics
-#> 
-#> Attaching package: 'generics'
-#> The following objects are masked from 'package:base':
-#> 
-#>     as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-#>     setequal, union
-#> 
-#> Attaching package: 'BiocGenerics'
-#> The following objects are masked from 'package:stats':
-#> 
-#>     IQR, mad, sd, var, xtabs
-#> The following objects are masked from 'package:base':
-#> 
-#>     anyDuplicated, aperm, append, as.data.frame, basename, cbind,
-#>     colnames, dirname, do.call, duplicated, eval, evalq, Filter, Find,
-#>     get, grep, grepl, is.unsorted, lapply, Map, mapply, match, mget,
-#>     order, paste, pmax, pmax.int, pmin, pmin.int, Position, rank,
-#>     rbind, Reduce, rownames, sapply, saveRDS, table, tapply, unique,
-#>     unsplit, which.max, which.min
-#> Loading required package: IRanges
-#> Loading required package: S4Vectors
-#> Loading required package: stats4
-#> 
-#> Attaching package: 'S4Vectors'
-#> The following object is masked from 'package:utils':
-#> 
-#>     findMatches
-#> The following objects are masked from 'package:base':
-#> 
-#>     expand.grid, I, unname
-#> Loading required package: GenomicRanges
-#> Loading required package: Seqinfo
-#> Loading required package: dplyr
-#> 
-#> Attaching package: 'dplyr'
-#> The following objects are masked from 'package:GenomicRanges':
-#> 
-#>     intersect, setdiff, union
-#> The following object is masked from 'package:Seqinfo':
-#> 
-#>     intersect
-#> The following objects are masked from 'package:IRanges':
-#> 
-#>     collapse, desc, intersect, setdiff, slice, union
-#> The following objects are masked from 'package:S4Vectors':
-#> 
-#>     first, intersect, rename, setdiff, setequal, union
-#> The following objects are masked from 'package:BiocGenerics':
-#> 
-#>     combine, intersect, setdiff, setequal, union
-#> The following object is masked from 'package:generics':
-#> 
-#>     explain
-#> The following objects are masked from 'package:stats':
-#> 
-#>     filter, lag
-#> The following objects are masked from 'package:base':
-#> 
-#>     intersect, setdiff, setequal, union
-#> 
-#> Attaching package: 'plyranges'
-#> The following objects are masked from 'package:dplyr':
-#> 
-#>     between, n, n_distinct
 
 vcf <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
 site <- GenomicRanges::GRanges("chr21:13204474-13204475")
-
 read_methyl_vcf(vcf, site)
 #> GRanges object with 2 ranges and 22 metadata columns:
 #>       seqnames    ranges strand |     context modification       scope
@@ -142,9 +71,8 @@ read_methyl_vcf(vcf, site)
 #>   seqinfo: 1 sequence from an unspecified genome
 ```
 
-Use `plyranges::join_overlap_inner()` to annotate calls with genomic
-features. For aligned reference measurements, pass the original ranges
-to `as_methyl_experiment()`. The experiment keeps reported values and
+For aligned reference measurements, pass the original ranges to
+`as_methyl_experiment()`. The experiment keeps reported values and
 coverage-backed fractions in separate assays.
 
 ## Articles

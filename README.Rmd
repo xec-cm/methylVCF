@@ -41,27 +41,21 @@ BiocManager::install("xec-cm/methylVCF", dependencies = TRUE)
 
 ## Quick start
 
-The examples use plyranges for genomic ranges and tidySummarizedExperiment
-for site-by-sample tables.
-
 Use `inspect_methyl_vcf()` to check sample names, methylation fields and index
 readability before a regional query.
 
-Build a one-base interval with plyranges and read the reported
-measurements from a bundled DRAGEN gVCF.
+Read the measurements reported in a short interval on chromosome 21
+from a bundled DRAGEN gVCF.
 
 ```{r quick-start}
 library(methylVCF)
-library(plyranges)
 
 vcf <- system.file("extdata", "dragen-multisample.g.vcf", package = "methylVCF")
 site <- GenomicRanges::GRanges("chr21:13204474-13204475")
-
 read_methyl_vcf(vcf, site)
 ```
 
-Use `plyranges::join_overlap_inner()` to annotate calls with genomic
-features. For aligned reference measurements, pass the original ranges
+For aligned reference measurements, pass the original ranges
 to `as_methyl_experiment()`. The experiment keeps reported values and
 coverage-backed fractions in separate assays.
 

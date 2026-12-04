@@ -5,6 +5,9 @@
 #' measurements from mouse embryonic stem cells and has a Tabix index.
 #'
 #' @name methylVCF_examples
+#' @docType data
+#' @format Two plain-text DRAGEN gVCFs, two plain-text Rastair VCFs and
+#'   one BGZF-compressed Rastair VCF with a Tabix index (`.tbi`).
 #' @aliases dragen-example.g.vcf
 #' @aliases dragen-multisample.g.vcf
 #' @aliases rastair-example.vcf
