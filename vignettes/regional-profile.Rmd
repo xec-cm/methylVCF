@@ -19,6 +19,11 @@ We plot the measurements across the full interval, then zoom in on one
 of the low stretches and its flank. Finally, we trace two zeros back to
 their read counts to see why only one appears in the figure.
 
+```{r setup, include=FALSE}
+has_plyranges <- rlang::is_installed(c("plyranges", "dplyr"))
+has_ggplot2 <- rlang::is_installed("ggplot2")
+```
+
 # Read the chromosome 19 interval
 
 The package includes an indexed VCF for this interval on the mm10
@@ -27,7 +32,6 @@ assembly. For this single sample, `read_methyl_vcf()` returns a
 
 ```{r import, message=FALSE}
 library(methylVCF)
-suppressPackageStartupMessages(library(plyranges))
 
 region <- GenomicRanges::GRanges("chr19:6103156-6143156")
 calls <- 
@@ -40,11 +44,12 @@ calls <-
 Keep the `PASS` calls with informative reads. These ranges supply both
 the points in the ggplot2 profile and the sites for the window comparison.
 
-```{r observed-sites}
+```{r observed-sites, eval=has_plyranges, message=FALSE}
+library(plyranges)
 sites <- calls |> dplyr::filter(filter == "PASS" & coverage_status == "observed")
 ```
 
-```{r regional-profile, eval=requireNamespace("ggplot2", quietly = TRUE), fig.width=7, fig.height=3.5, crop=NULL, fig.alt="CpG methylation on both strands of mouse chromosome 19, with clusters near zero around 6.119 and 6.141 Mb and more variable fractions in the flanking regions."}
+```{r regional-profile, eval=has_plyranges && has_ggplot2, fig.width=7, fig.height=3.5, crop=NULL, fig.alt="CpG methylation on both strands of mouse chromosome 19, with clusters near zero around 6.119 and 6.141 Mb and more variable fractions in the flanking regions."}
 library(ggplot2)
 
 ggplot(as.data.frame(sites[, "fraction"]), aes(x = start / 1e6, y = fraction, colour = strand)) +
@@ -60,7 +65,7 @@ calculate the median methylation fraction and median informative depth.
 Use plyranges to select the sites that overlap either window and label
 them with the corresponding interval.
 
-```{r compare-windows, eval=requireNamespace("plyranges", quietly = TRUE) && requireNamespace("dplyr", quietly = TRUE)}
+```{r compare-windows, eval=has_plyranges}
 windows <- GenomicRanges::GRanges(
     c("chr19:6138000-6139999", "chr19:6140000-6141999"),
     window = c("6.138–6.140 Mb", "6.140–6.142 Mb")
